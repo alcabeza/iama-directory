@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState } from 'react';
+import { client, errText, parseJson, type Card, type MyListing } from '../client';
+import {
+  CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
+} from '../catalog';
+import type { Lang } from '../i18n';
+import { countryName, fmtDate, type Texts } from '../texts';
+import { Avatar } from '../TrainerCard';
+import { CardView } from './CardView';
+
+type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
+
+type Form = {
+  displayName: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  linkedin: string; website: string; photo: string; badgeUrl: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
+};
+
+const empty: Form = {
+  displayName: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  photo: '', badgeUrl: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
+};
+
+const fromListing = (l: MyListing): Form => ({
+  displayName: l.displayName ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
+  badgeUrl: l.badgeUrl ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
+});
+
+// Recadrage carré centré, 256 × 256, JPEG (comme le profil formateur d'iama.fr)
+async function toAvatar(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = url; });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    canvas.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** Aperçu calculé dans le navigateur avec les mêmes règles que le serveur. */
+function previewCard(f: Form, level: 'public' | 'peers'): Card {
+  const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
+  const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
+  const val: Record<VisField, unknown> = {
+    region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
+  };
+  for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
+  return c;
+}
+
+function Multi({ label, options, value, onChange, name }: { label: string; options: readonly string[]; value: string[]; onChange: (v: string[]) => void; name?: (o: string) => string }) {
+  return (
+    <fieldset className="multi">
+      <legend>{label}</legend>
+      <div className="multi-grid">
+        {options.map((o) => (
+          <label key={o} className={`multi-opt ${value.includes(o) ? 'on' : ''}`}>
+            <input type="checkbox" checked={value.includes(o)} onChange={(e) => onChange(e.target.checked ? [...value, o] : value.filter((x) => x !== o))} />
+            {name ? name(o) : o}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: Lang; onGroups: () => void }) {
+  const [listing, setListing] = useState<MyListing | null | undefined>(undefined);
+  const [prefill, setPrefill] = useState<Prefill>(null);
+  const [f, setF] = useState<Form>(empty);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  useEffect(() => {
+    (async () => {
+      const r = await client.queries.getMyListing();
+      if (r.errors?.length) throw new Error(r.errors[0].message);
+      const d = parseJson(r.data) as { listing: MyListing | null; prefill: Prefill };
+      setListing(d.listing);
+      setPrefill(d.prefill);
+      if (d.listing) setF(fromListing(d.listing));
+      else if (d.prefill) setF((p) => applyPrefill(p, d.prefill));
+    })().catch((e) => { setListing(null); setError(errText(e) || t.error); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function applyPrefill(p: Form, pf: Prefill): Form {
+    if (!pf) return p;
+    return {
+      ...p,
+      displayName: p.displayName || pf.displayName || '',
+      linkedin: p.linkedin || pf.linkedin || '',
+      photo: p.photo || pf.photo || '',
+      certifications: p.certifications.length ? p.certifications : (pf.certifications ?? []).filter((c): c is string => !!c && (CERTIFICATIONS as readonly string[]).includes(c)),
+    };
+  }
+
+  const setMode = (mode: Mode) => setF((p) => {
+    const visibility = { ...p.visibility };
+    if (mode === 'peers') for (const k of VIS_FIELDS) if (visibility[k] === 'public') visibility[k] = 'peers';
+    return { ...p, mode, visibility };
+  });
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError(''); setInfo(''); setBusy(true);
+    try {
+      const r = await client.mutations.saveMyListing({ input: JSON.stringify({ ...f, uiLang: lang }) });
+      if (r.errors?.length) throw new Error(r.errors[0].message);
+      const out = parseJson(r.data) as { ok: boolean; reason?: string; listing?: MyListing };
+      if (!out.ok) setError(t.reasons[out.reason ?? ''] ?? t.error);
+      else { setListing(out.listing!); setF(fromListing(out.listing!)); setInfo(t.saved); onGroups(); }
+    } catch (err) {
+      const m = errText(err);
+      setError(m === 'missing' ? t.reasons.missing : m || t.error);
+    } finally { setBusy(false); }
+  }
+
+  async function recheck() {
+    setError(''); setInfo(''); setBusy(true);
+    try {
+      const r = await client.mutations.recheckMyBadge({});
+      if (r.errors?.length) throw new Error(r.errors[0].message);
+      const out = parseJson(r.data) as { listing: MyListing };
+      setListing(out.listing); onGroups();
+    } catch (err) { setError(errText(err) || t.error); } finally { setBusy(false); }
+  }
+
+  async function remove() {
+    if (!window.confirm(t.deleteConfirm)) return;
+    setBusy(true);
+    try {
+      const r = await client.mutations.deleteMyListing();
+      if (r.errors?.length) throw new Error(r.errors[0].message);
+      setListing(null); setF(applyPrefill(empty, prefill)); setInfo(t.deleted); onGroups();
+    } catch (err) { setError(errText(err) || t.error); } finally { setBusy(false); }
+  }
+
+  if (listing === undefined) return <main className="page"><p className="muted">{t.loading}</p></main>;
+
+  const sorted = [...COUNTRIES].sort((a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang));
+  const levels: Vis[] = f.mode === 'public' ? ['public', 'peers', 'hidden'] : ['peers', 'hidden'];
+
+  return (
+    <main className="page me-page">
+      <h1 className="title">{t.meTitle}</h1>
+      {!listing && <p className="subtitle">{t.meCreate}</p>}
+
+      {listing && (
+        <div className={`card status-card st-${listing.status}`} role="status">
+          <strong>{t.status[listing.status ?? ''] ?? listing.status}</strong>
+          {listing.statusNote && <span className="small">{t.reasons[listing.statusNote] ?? ''}</span>}
+          <span className="muted small">
+            {listing.checkedAt && t.lastCheck(fmtDate(listing.checkedAt, lang))}
+            {listing.badgeExpires && ` · ${t.expiresOn(fmtDate(listing.badgeExpires, lang))}`}
+          </span>
+          {listing.hiddenByAdmin && <span className="error small">{t.hiddenByAdmin}</span>}
+          {listing.status !== 'verified' && <button className="btn secondary" onClick={recheck} disabled={busy}>{t.recheck}</button>}
+        </div>
+      )}
+
+      <div className="me-grid">
+        <form className="form card" onSubmit={save}>
+          {prefill && <button type="button" className="btn link" onClick={() => setF((p) => applyPrefill({ ...p, displayName: '', linkedin: '', photo: '', certifications: [] }, prefill))}>{t.prefill}</button>}
+          <label>{t.fields.displayName} *<input value={f.displayName} onChange={(e) => set('displayName', e.target.value)} required maxLength={80} /></label>
+          <div className="form inline tight">
+            <label>{t.fields.country} *
+              <select value={f.country} onChange={(e) => set('country', e.target.value)}>
+                {sorted.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
+              </select>
+            </label>
+            <label className="grow">{t.fields.region}<input value={f.region} onChange={(e) => set('region', e.target.value)} maxLength={80} /></label>
+          </div>
+          <label>{t.fields.badgeUrl} *
+            <input type="url" inputMode="url" placeholder="https://www.credly.com/badges/…" value={f.badgeUrl} onChange={(e) => set('badgeUrl', e.target.value)} required />
+            <span className="small">{t.badgeHelp}</span>
+          </label>
+          <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />
+          <Multi label={t.fields.domains} options={DOMAINS} value={f.domains} onChange={(v) => set('domains', v)} />
+          <Multi label={t.fields.courses} options={COURSES} value={f.courses} onChange={(v) => set('courses', v)} />
+          <Multi label={t.fields.certifications} options={CERTIFICATIONS} value={f.certifications} onChange={(v) => set('certifications', v)} />
+          <label>{t.fields.linkedin}<input type="url" placeholder="https://www.linkedin.com/in/…" value={f.linkedin} onChange={(e) => set('linkedin', e.target.value)} /></label>
+          <label>{t.fields.website}<input type="url" placeholder="https://…" value={f.website} onChange={(e) => set('website', e.target.value)} /></label>
+          <div className="photo-row">
+            <Avatar name={f.displayName || '?'} photo={f.photo || null} size={56} />
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; if (file) set('photo', await toAvatar(file)); e.target.value = ''; }} />
+            <button type="button" className="btn secondary" onClick={() => fileRef.current?.click()}>{t.photoChange}</button>
+            {f.photo && <button type="button" className="btn link" onClick={() => set('photo', '')}>{t.photoRemove}</button>}
+          </div>
+
+          <fieldset className="vis">
+            <legend>{t.visibilityTitle}</legend>
+            <div className="mode-choice">
+              {(['peers', 'public'] as Mode[]).map((m) => (
+                <label key={m} className={`mode-opt ${f.mode === m ? 'on' : ''}`}>
+                  <input type="radio" name="mode" checked={f.mode === m} onChange={() => setMode(m)} />
+                  <span><strong>{m === 'peers' ? t.modePeers : t.modePublic}</strong><span className="small muted">{m === 'peers' ? t.modePeersText : t.modePublicText}</span></span>
+                </label>
+              ))}
+            </div>
+            <p className="small muted">{t.alwaysShown}</p>
+            <div className="vis-table">
+              {VIS_FIELDS.map((k) => (
+                <label key={k} className="vis-row">
+                  <span>{t.fields[k]}</span>
+                  <select value={f.visibility[k]} onChange={(e) => set('visibility', { ...f.visibility, [k]: e.target.value as Vis })}>
+                    {levels.map((v) => <option key={v} value={v}>{t.levels[v]}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            {f.mode === 'public' && (
+              <label className="check"><input type="checkbox" checked={f.noindex} onChange={(e) => set('noindex', e.target.checked)} /> <span>{t.noindex}</span></label>
+            )}
+          </fieldset>
+
+          {error && <p className="error" role="alert">{error}</p>}
+          {info && <p className="ok-msg" role="status">{info}</p>}
+          <button className="btn" type="submit" disabled={busy}>{busy ? t.saving : t.save}</button>
+        </form>
+
+        <aside className="me-preview">
+          <h2 className="section">{t.preview}</h2>
+          <h3 className="small muted">{t.previewPeers}</h3>
+          <CardView c={previewCard(f, 'peers')} t={t} lang={lang} peerView />
+          <h3 className="small muted">{t.previewPublic}</h3>
+          {f.mode === 'public' ? <CardView c={previewCard(f, 'public')} t={t} lang={lang} /> : <p className="muted small">{t.previewNone}</p>}
+          {listing && (
+            <div className="card danger">
+              <h3>{t.deleteTitle}</h3>
+              <p className="small">{t.deleteText}</p>
+              <button className="btn secondary" onClick={remove} disabled={busy}>{t.delete}</button>
+            </div>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}

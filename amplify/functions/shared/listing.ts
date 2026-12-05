@@ -1,0 +1,307 @@
+import { randomUUID } from 'node:crypto';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import {
+  AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminGetUserCommand, AdminRemoveUserFromGroupCommand,
+  CognitoIdentityProviderClient,
+} from '@aws-sdk/client-cognito-identity-provider';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+import { CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { checkBadge, type BadgeCheck } from './credly';
+
+export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
+const cognito = new CognitoIdentityProviderClient({});
+const ses = new SESv2Client({});
+const TABLE = process.env.TABLE_LISTING!;
+const POOL = process.env.USER_POOL_ID!;
+export const AAI_GROUP = 'aai';
+const SITE = 'https://directory.iama.fr';
+const FROM = 'IAMA Directory <no-reply@iama.fr>';
+
+export type Listing = Record<string, any> & { id: string; owner?: string; status?: string; mode?: string; visibility?: any };
+export type Who = { sub?: string; username?: string; groups?: string[] | null };
+
+const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const pick = (v: unknown, allowed: readonly string[], max = 40) =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && allowed.includes(x)))].slice(0, max) : [];
+const url = (v: unknown, host?: RegExp) => {
+  const s = str(v, 300);
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:' || (host && !host.test(u.hostname))) return '';
+    return u.toString();
+  } catch { return ''; }
+};
+const parse = (raw: unknown) => (typeof raw === 'string' ? JSON.parse(raw) : raw ?? {}) as Record<string, unknown>;
+const visOf = (l: Listing): Record<VisField, Vis> => {
+  const v = typeof l.visibility === 'string' ? JSON.parse(l.visibility) : l.visibility ?? {};
+  return { ...DEFAULT_VIS, ...v };
+};
+
+export async function scanAll(): Promise<Listing[]> {
+  const out: Listing[] = [];
+  let ExclusiveStartKey: Record<string, any> | undefined;
+  do {
+    const r = await ddb.send(new ScanCommand({ TableName: TABLE, ExclusiveStartKey }));
+    out.push(...((r.Items as Listing[]) ?? []));
+    ExclusiveStartKey = r.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
+  return out;
+}
+const byOwner = async (sub: string) => (await scanAll()).find((l) => l.owner === sub) ?? null;
+const getById = async (id: string) => ((await ddb.send(new GetCommand({ TableName: TABLE, Key: { id } }))).Item as Listing) ?? null;
+async function put(l: Listing) {
+  const now = new Date().toISOString();
+  l.createdAt ??= now;
+  l.updatedAt = now;
+  l.__typename = 'Listing';
+  await ddb.send(new PutCommand({ TableName: TABLE, Item: l }));
+}
+
+// ---- Groupe « aai » du pool partagé ----
+export async function setAai(username: string, on: boolean) {
+  const Cmd = on ? AdminAddUserToGroupCommand : AdminRemoveUserFromGroupCommand;
+  await cognito.send(new Cmd({ UserPoolId: POOL, Username: username, GroupName: AAI_GROUP })).catch((e) => {
+    if (!on && e?.name === 'UserNotFoundException') return;
+    throw e;
+  });
+}
+
+// ---- Vues filtrées ----
+function card(l: Listing, level: 'public' | 'peers') {
+  const vis = visOf(l);
+  const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : vis[f] !== 'hidden');
+  const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
+  for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '') out[f] = l[f];
+  return out;
+}
+const shown = (l: Listing) => l.status === 'verified' && !l.hidden;
+
+export async function publicDirectory() {
+  return (await scanAll()).filter((l) => shown(l) && l.mode === 'public').map((l) => card(l, 'public'));
+}
+export async function peerDirectory() {
+  return (await scanAll()).filter(shown).map((l) => card(l, 'peers'));
+}
+
+// ---- Fiche de l'utilisateur connecté ----
+function mine(l: Listing | null) {
+  if (!l) return null;
+  const { email: _e, username: _u, __typename: _t, hidden, ...rest } = l;
+  return { ...rest, visibility: visOf(l), hiddenByAdmin: !!hidden };
+}
+
+async function trainerProfile(sub: string) {
+  const T = process.env.PROFILE_TABLE;
+  if (!T) return null;
+  const p = (await ddb.send(new GetCommand({ TableName: T, Key: { id: sub } })).catch(() => null))?.Item;
+  return p ? { displayName: p.displayName ?? null, linkedin: p.linkedin ?? null, certifications: p.certifications ?? null, photo: p.photo ?? null } : null;
+}
+
+export async function getMyListing(who: Who) {
+  if (!who.sub) throw new Error('Non connecté');
+  return { listing: mine(await byOwner(who.sub)), prefill: await trainerProfile(who.sub) };
+}
+
+/** Champs modifiables, validés contre les listes fermées. En mode « pairs », aucun champ n'est public. */
+function clean(input: Record<string, unknown>, prev: Listing | null) {
+  const mode = input.mode === 'public' ? 'public' : 'peers';
+  const rawVis = (typeof input.visibility === 'object' && input.visibility) || {};
+  const visibility = {} as Record<VisField, Vis>;
+  for (const f of VIS_FIELDS) {
+    let v = (rawVis as Record<string, unknown>)[f] as Vis;
+    if (!['public', 'peers', 'hidden'].includes(v)) v = (prev ? visOf(prev)[f] : DEFAULT_VIS[f]);
+    if (mode === 'peers' && v === 'public') v = 'peers';
+    visibility[f] = v;
+  }
+  const photo = str(input.photo, 400_000);
+  return {
+    displayName: str(input.displayName, 80),
+    country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
+    region: str(input.region, 80) || null,
+    languages: pick(input.languages, LANGUAGES),
+    domains: pick(input.domains, DOMAINS),
+    courses: pick(input.courses, COURSES),
+    certifications: pick(input.certifications, CERTIFICATIONS),
+    linkedin: url(input.linkedin, /(^|\.)linkedin\.com$/i) || null,
+    website: url(input.website) || null,
+    photo: photo.startsWith('data:image/jpeg;base64,') ? photo : null,
+    mode,
+    noindex: !!input.noindex,
+    visibility,
+    uiLang: input.uiLang === 'en' ? 'en' : 'fr',
+  };
+}
+
+function applyCheck(l: Listing, c: BadgeCheck) {
+  const now = new Date().toISOString();
+  l.status = c.status;
+  l.statusNote = c.note;
+  l.checkedAt = now;
+  if (c.badgeId) l.badgeId = c.badgeId;
+  if (c.badgeName) l.badgeName = c.badgeName;
+  l.badgeExpires = c.expires ?? null;
+  if (c.status === 'verified') l.verifiedAt = now;
+}
+
+async function badgeTaken(badgeId: string | undefined, exceptId?: string) {
+  if (!badgeId) return false;
+  return (await scanAll()).some((l) => l.badgeId === badgeId && l.id !== exceptId);
+}
+
+export async function saveMyListing(who: Who, raw: unknown) {
+  if (!who.sub || !who.username) throw new Error('Non connecté');
+  const input = parse(raw);
+  const prev = await byOwner(who.sub);
+  const fields = clean(input, prev);
+  if (!fields.displayName || !fields.country) throw new Error('missing');
+  const badgeUrl = str(input.badgeUrl, 300) || prev?.badgeUrl || '';
+  if (!badgeUrl) throw new Error('missing');
+  const l: Listing = { ...(prev ?? { id: randomUUID(), owner: who.sub }), ...fields, badgeUrl, username: who.username };
+  if (!prev || prev.badgeUrl !== badgeUrl || prev.displayName !== fields.displayName) {
+    const user = await cognito.send(new AdminGetUserCommand({ UserPoolId: POOL, Username: who.username }));
+    const email = user.UserAttributes?.find((x) => x.Name === 'email')?.Value ?? '';
+    l.email = email;
+    const c = await checkBadge(badgeUrl, fields.displayName, email);
+    if (c.status === 'failed' || c.status === 'expired') return { ok: false, reason: c.note };
+    if (await badgeTaken(c.badgeId, l.id)) return { ok: false, reason: 'taken' };
+    applyCheck(l, c);
+  }
+  await put(l);
+  await setAai(who.username, l.status === 'verified');
+  return { ok: true, listing: mine(l) };
+}
+
+export async function recheckMyBadge(who: Who) {
+  if (!who.sub || !who.username) throw new Error('Non connecté');
+  const l = await byOwner(who.sub);
+  if (!l) throw new Error('none');
+  const c = await checkBadge(l.badgeUrl, l.displayName, l.email ?? '');
+  applyCheck(l, c);
+  await put(l);
+  await setAai(who.username, l.status === 'verified');
+  return { ok: true, listing: mine(l) };
+}
+
+export async function deleteMyListing(who: Who) {
+  if (!who.sub || !who.username) throw new Error('Non connecté');
+  const l = await byOwner(who.sub);
+  if (l) await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: l.id } }));
+  await setAai(who.username, false);
+  return { ok: true };
+}
+
+// ---- Inscription d'un AAI sans compte iama.fr ----
+export async function register(raw: unknown) {
+  const input = parse(raw);
+  if (str(input.company)) return { ok: true, created: false }; // champ piège rempli par les robots
+  if (input.consent !== true) return { ok: false, reason: 'consent' };
+  const email = str(input.email, 254).toLowerCase();
+  const displayName = str(input.displayName, 80);
+  const country = str(input.country, 2);
+  const badgeUrl = str(input.badgeUrl, 300);
+  const lang = input.lang === 'en' ? 'en' : 'fr';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || !COUNTRIES.includes(country) || !badgeUrl) return { ok: false, reason: 'missing' };
+
+  // Adresse déjà connue du pool : rien n'est créé, l'AAI se connecte avec ses identifiants iama.fr
+  const exists = await cognito.send(new AdminGetUserCommand({ UserPoolId: POOL, Username: email })).then(() => true, () => false);
+  if (exists) return { ok: true, created: false, existing: true };
+
+  const c = await checkBadge(badgeUrl, displayName, email);
+  if (c.status === 'failed' || c.status === 'expired') return { ok: false, reason: c.note };
+  if (await badgeTaken(c.badgeId)) return { ok: false, reason: 'taken' };
+
+  // Compte du pool partagé : Cognito envoie le mot de passe temporaire ; double authentification à la première connexion
+  const u = await cognito.send(new AdminCreateUserCommand({
+    UserPoolId: POOL,
+    Username: email,
+    UserAttributes: [{ Name: 'email', Value: email }, { Name: 'email_verified', Value: 'true' }],
+    DesiredDeliveryMediums: ['EMAIL'],
+  }));
+  const sub = u.User?.Attributes?.find((x) => x.Name === 'sub')?.Value ?? '';
+  const l: Listing = {
+    id: randomUUID(), owner: sub, username: u.User?.Username ?? email, email, displayName, country, badgeUrl, mode: 'peers', noindex: true,
+    visibility: { ...DEFAULT_VIS }, uiLang: lang, languages: [], domains: [], courses: [], certifications: [],
+  };
+  applyCheck(l, c);
+  await put(l);
+  if (l.status === 'verified') await setAai(l.username, true);
+  return { ok: true, created: true, status: l.status };
+}
+
+// ---- Administration ----
+export async function adminList() {
+  return (await scanAll()).map(({ photo, __typename, ...l }) => ({ ...l, hasPhoto: !!photo }));
+}
+
+export async function adminAction(id: string, action: string) {
+  const l = await getById(id);
+  if (!l) throw new Error('none');
+  const username = l.username ?? l.email;
+  switch (action) {
+    case 'approve': l.status = 'verified'; l.statusNote = 'admin'; l.verifiedAt = new Date().toISOString(); break;
+    case 'hide': l.hidden = true; break;
+    case 'unhide': l.hidden = false; break;
+    case 'recheck': applyCheck(l, await checkBadge(l.badgeUrl, l.displayName, l.email ?? '')); break;
+    case 'delete':
+      await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id } }));
+      if (username) await setAai(username, false);
+      return { ok: true, deleted: true };
+    default: throw new Error('action');
+  }
+  await put(l);
+  if (username && ['approve', 'recheck'].includes(action)) await setAai(username, l.status === 'verified');
+  return { ok: true };
+}
+
+// ---- E-mails de la revérification mensuelle ----
+const MAIL = {
+  fr: {
+    expiring: { subject: 'iama Directory : votre badge AAI expire bientôt', body: (d: string) => `Bonjour,\n\nVotre badge AWS Authorized Instructor expire le ${d}. Une fois renouvelé, votre fiche restera affichée sans rien faire : la vérification mensuelle lira le nouveau badge. Si son adresse change, mettez-la à jour depuis votre fiche :\n${SITE}/#/me\n\nIAMA` },
+    lost: { subject: 'iama Directory : votre fiche n’est plus affichée', body: () => `Bonjour,\n\nLa vérification mensuelle n’a pas pu confirmer votre badge AWS Authorized Instructor (badge expiré, retiré ou illisible). Votre fiche est masquée et l’espace des pairs fermé pour votre compte. Pour la réactiver, collez l’adresse de votre badge actuel dans votre fiche :\n${SITE}/#/me\n\nIAMA` },
+  },
+  en: {
+    expiring: { subject: 'iama Directory: your AAI badge expires soon', body: (d: string) => `Hello,\n\nYour AWS Authorized Instructor badge expires on ${d}. Once it is renewed, your listing stays online with nothing to do: the monthly check will read the new badge. If its address changes, update it from your listing:\n${SITE}/#/me\n\nIAMA` },
+    lost: { subject: 'iama Directory: your listing is no longer shown', body: () => `Hello,\n\nThe monthly check could not confirm your AWS Authorized Instructor badge (expired, revoked or unreadable). Your listing is hidden and the peer area is closed for your account. To restore it, paste the address of your current badge in your listing:\n${SITE}/#/me\n\nIAMA` },
+  },
+};
+
+async function mail(l: Listing, kind: 'expiring' | 'lost') {
+  if (!l.email) return;
+  const m = MAIL[l.uiLang === 'en' ? 'en' : 'fr'][kind];
+  await ses.send(new SendEmailCommand({
+    FromEmailAddress: FROM,
+    Destination: { ToAddresses: [l.email] },
+    Content: { Simple: { Subject: { Data: m.subject, Charset: 'UTF-8' }, Body: { Text: { Data: m.body(String(l.badgeExpires ?? '').slice(0, 10)), Charset: 'UTF-8' } } } },
+  })).catch((e) => console.error('mail', l.id, e));
+}
+
+/** Revérification mensuelle de toutes les fiches. */
+export async function recheckAll() {
+  const out = { checked: 0, lost: 0, reminded: 0 };
+  for (const l of await scanAll()) {
+    if (!l.badgeUrl) continue;
+    const was = l.status;
+    const c = await checkBadge(l.badgeUrl, l.displayName, l.email ?? '');
+    // Page Credly momentanément illisible : une fiche vérifiée le reste jusqu'au mois suivant
+    if (c.note === 'unreadable' && was === 'verified') { l.checkedAt = new Date().toISOString(); l.statusNote = 'unreadable'; await put(l); continue; }
+    // Une fiche validée par l'administrateur garde ce statut tant que le badge n'est ni expiré ni retiré
+    if (c.status === 'review' && was === 'verified') c.status = 'verified';
+    applyCheck(l, c);
+    out.checked++;
+    if (was === 'verified' && l.status !== 'verified') {
+      out.lost++;
+      if (l.username ?? l.email) await setAai(l.username ?? l.email, false);
+      await mail(l, 'lost');
+    }
+    const exp = l.badgeExpires ? Date.parse(l.badgeExpires) : NaN;
+    if (l.status === 'verified' && exp - Date.now() < 31 * 864e5 && l.reminderFor !== l.badgeExpires) {
+      l.reminderFor = l.badgeExpires;
+      out.reminded++;
+      await mail(l, 'expiring');
+    }
+    await put(l);
+  }
+  return out;
+}

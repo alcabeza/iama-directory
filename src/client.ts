@@ -1,0 +1,51 @@
+import { generateClient } from 'aws-amplify/data';
+import { fetchAuthSession } from 'aws-amplify/auth';
+import type { Schema } from '../amplify/data/resource';
+import type { Mode, Vis, VisField } from './catalog';
+
+export const client = generateClient<Schema>();
+export const publicClient = generateClient<Schema>({ authMode: 'apiKey' });
+
+export const parseJson = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v) as any;
+
+/** Fiche telle que l'annuaire la renvoie (champs déjà filtrés par le serveur). */
+export type Card = {
+  id: string;
+  displayName: string;
+  country: string;
+  verifiedAt?: string | null;
+  mode?: Mode;
+  region?: string | null;
+  languages?: string[];
+  domains?: string[];
+  courses?: string[];
+  certifications?: string[];
+  linkedin?: string | null;
+  website?: string | null;
+  photo?: string | null;
+};
+
+export type MyListing = Card & {
+  badgeUrl: string;
+  badgeName?: string | null;
+  badgeExpires?: string | null;
+  status?: string;
+  statusNote?: string;
+  checkedAt?: string | null;
+  noindex?: boolean;
+  visibility: Record<VisField, Vis>;
+  hiddenByAdmin?: boolean;
+};
+
+export async function groups(force = false): Promise<string[]> {
+  try {
+    const s = await fetchAuthSession({ forceRefresh: force });
+    const g = s.tokens?.idToken?.payload?.['cognito:groups'];
+    return Array.isArray(g) ? (g as string[]) : [];
+  } catch { return []; }
+}
+
+export function errText(e: unknown) {
+  const m = (e as { errors?: { message?: string }[] })?.errors?.[0]?.message ?? (e as Error)?.message ?? '';
+  return m;
+}

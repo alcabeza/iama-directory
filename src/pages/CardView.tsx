@@ -1,0 +1,45 @@
+import { Avatar } from '../TrainerCard';
+import { LANGUAGE_NAMES } from '../catalog';
+import type { Card } from '../client';
+import type { Lang } from '../i18n';
+import { countryName, fmtDate, type Texts } from '../texts';
+
+// Fiche d'un AAI dans l'annuaire : n'affiche que les champs renvoyés par le serveur pour ce lecteur
+export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: Lang; peerView?: boolean }) {
+  const place = [c.region, countryName(c.country, lang)].filter(Boolean).join(', ');
+  const langs = (c.languages ?? []).map((l) => LANGUAGE_NAMES[l]?.[lang] ?? l);
+  return (
+    <article className="dir-card">
+      <div className="dir-card-head">
+        <Avatar name={c.displayName} photo={c.photo} size={56} />
+        <div className="dir-card-id">
+          <h3>
+            {c.linkedin ? <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.displayName}</a> : c.displayName}
+          </h3>
+          <span className="muted small">{place}</span>
+          <span className="verified-tag" title={c.verifiedAt ? t.verifiedOn(fmtDate(c.verifiedAt, lang)) : undefined}>✓ {t.verified}</span>
+        </div>
+        {peerView && c.mode !== 'public' && <span className="badge closed">{t.peersOnly}</span>}
+      </div>
+      {langs.length > 0 && <p className="small"><strong>{t.fields.languages} :</strong> {langs.join(', ')}</p>}
+      {(c.domains?.length ?? 0) > 0 && (
+        <div className="chips">{c.domains!.map((d) => <span key={d} className="chip">{d}</span>)}</div>
+      )}
+      {(c.courses?.length ?? 0) > 0 && (
+        <details className="small">
+          <summary>{t.fields.courses} ({c.courses!.length})</summary>
+          <ul className="dir-list">{c.courses!.map((x) => <li key={x}>{x}</li>)}</ul>
+        </details>
+      )}
+      {(c.certifications?.length ?? 0) > 0 && (
+        <details className="small">
+          <summary>{t.fields.certifications} ({c.certifications!.length})</summary>
+          <ul className="dir-list">{c.certifications!.map((x) => <li key={x}>{x}</li>)}</ul>
+        </details>
+      )}
+      {c.website && (
+        <p className="small"><a href={c.website} target="_blank" rel="noopener noreferrer">{c.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></p>
+      )}
+    </article>
+  );
+}

@@ -1,0 +1,82 @@
+import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
+import { api } from '../functions/api/resource';
+
+// Groupes du pool Cognito partagé : « aai » = instructeurs dont le badge est vérifié ; « directory-admin » = administrateur
+const AAI = 'aai';
+const ADMIN = 'directory-admin';
+
+const schema = a.schema({
+  // Fiches de l'annuaire. Aucun accès direct depuis le navigateur : tout passe par la Lambda, qui filtre les champs selon le lecteur.
+  Listing: a
+    .model({
+      owner: a.string(), // sub Cognito
+      email: a.string(), // adresse de connexion, jamais affichée
+      displayName: a.string().required(),
+      country: a.string().required(),
+      region: a.string(),
+      languages: a.string().array(),
+      domains: a.string().array(),
+      courses: a.string().array(),
+      certifications: a.string().array(),
+      linkedin: a.string(),
+      website: a.string(),
+      photo: a.string(),
+      badgeUrl: a.string().required(), // privée : sert uniquement à la vérification
+      badgeId: a.string(),
+      badgeName: a.string(),
+      badgeExpires: a.string(),
+      status: a.string(), // verified | review | failed | expired
+      statusNote: a.string(),
+      verifiedAt: a.string(),
+      checkedAt: a.string(),
+      mode: a.string(), // peers | public
+      noindex: a.boolean(),
+      visibility: a.json(), // { champ: 'public' | 'peers' | 'hidden' }
+      hidden: a.boolean(), // masquée par l'administrateur
+      uiLang: a.string(),
+    })
+    .authorization((allow) => [allow.groups([ADMIN])]),
+
+  // Annuaire public : fiches en mode public, champs ouverts au public
+  publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  // Annuaire des pairs : toutes les fiches vérifiées, pour les AAI vérifiés
+  peerDirectory: a.query().returns(a.json()).authorization((allow) => [allow.groups([AAI, ADMIN])]).handler(a.handler.function(api)),
+  // Inscription : vérification du badge puis création du compte dans le pool partagé
+  register: a
+    .mutation()
+    .arguments({ input: a.json().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.publicApiKey()])
+    .handler(a.handler.function(api)),
+  getMyListing: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  saveMyListing: a
+    .mutation()
+    .arguments({ input: a.json().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(api)),
+  recheckMyBadge: a
+    .mutation()
+    .arguments({ badgeUrl: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(api)),
+  deleteMyListing: a.mutation().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  adminList: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
+  adminAction: a
+    .mutation()
+    .arguments({ id: a.string().required(), action: a.string().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.groups([ADMIN])])
+    .handler(a.handler.function(api)),
+});
+
+export type Schema = ClientSchema<typeof schema>;
+
+export const data = defineData({
+  schema,
+  authorizationModes: {
+    defaultAuthorizationMode: 'userPool',
+    apiKeyAuthorizationMode: { expiresInDays: 365 },
+  },
+});

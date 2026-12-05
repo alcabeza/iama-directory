@@ -1,0 +1,50 @@
+// Listes fermées de l'annuaire, partagées entre l'interface et la Lambda (validation côté serveur).
+// Noms de cours et de certifications AWS laissés en anglais.
+
+export const DOMAINS = [
+  'Cloud foundations', 'Architecture', 'Operations', 'Developer', 'DevOps', 'Security', 'Networking',
+  'Data & Analytics', 'Databases', 'Machine Learning', 'Generative AI', 'Migration', 'Business',
+] as const;
+
+export const COURSES = [
+  'AWS Cloud Practitioner Essentials', 'AWS Technical Essentials', 'AWS Generative AI Essentials', 'AWS AI Practitioner Essentials',
+  'Architecting on AWS', 'Advanced Architecting on AWS', 'Cloud Operations on AWS', 'Developing on AWS', 'Advanced Developing on AWS',
+  'DevOps Engineering on AWS', 'Security Engineering on AWS', 'AWS Security Essentials', 'Networking Essentials for Cloud Applications on AWS',
+  'Advanced AWS Networking', 'Data Warehousing on AWS', 'Building Data Lakes on AWS', 'Building Batch Data Analytics Solutions on AWS',
+  'Building Streaming Data Analytics Solutions on AWS', 'Data Engineering on AWS', 'Planning and Designing Databases on AWS',
+  'Practical Data Science with Amazon SageMaker', 'The Machine Learning Pipeline on AWS', 'MLOps Engineering on AWS',
+  'Developing Generative AI Applications on AWS', 'Developing Serverless Solutions on AWS', 'Running Containers on Amazon EKS',
+  'Migrating to AWS', 'AWS Cloud for Finance Professionals', 'AWS Agentic AI Foundations', 'AWS AI Business Strategist',
+] as const;
+
+export const CERTIFICATIONS = [
+  'Cloud Practitioner', 'AI Practitioner', 'Solutions Architect – Associate', 'Developer – Associate', 'CloudOps Engineer – Associate',
+  'Data Engineer – Associate', 'Machine Learning Engineer – Associate', 'Solutions Architect – Professional', 'DevOps Engineer – Professional',
+  'Generative AI Developer – Professional', 'Advanced Networking – Specialty', 'Security – Specialty', 'Machine Learning – Specialty',
+] as const;
+
+export const LANGUAGES = ['fr', 'en', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'ar', 'ja', 'ko', 'zh', 'hi', 'tr', 'sv', 'he'] as const;
+
+export const LANGUAGE_NAMES: Record<string, { fr: string; en: string }> = {
+  fr: { fr: 'Français', en: 'French' }, en: { fr: 'Anglais', en: 'English' }, de: { fr: 'Allemand', en: 'German' },
+  es: { fr: 'Espagnol', en: 'Spanish' }, it: { fr: 'Italien', en: 'Italian' }, pt: { fr: 'Portugais', en: 'Portuguese' },
+  nl: { fr: 'Néerlandais', en: 'Dutch' }, pl: { fr: 'Polonais', en: 'Polish' }, ar: { fr: 'Arabe', en: 'Arabic' },
+  ja: { fr: 'Japonais', en: 'Japanese' }, ko: { fr: 'Coréen', en: 'Korean' }, zh: { fr: 'Chinois', en: 'Chinese' },
+  hi: { fr: 'Hindi', en: 'Hindi' }, tr: { fr: 'Turc', en: 'Turkish' }, sv: { fr: 'Suédois', en: 'Swedish' }, he: { fr: 'Hébreu', en: 'Hebrew' },
+};
+
+// Codes pays ISO 3166-1 alpha-2 ; les noms viennent d'Intl.DisplayNames dans la langue de l'interface
+export const COUNTRIES = (
+  'AE AR AT AU BE BG BR CA CH CL CN CO CZ DE DK DZ EE EG ES FI FR GB GR HK HR HU ID IE IL IN IS IT JP KE KR LT LU LV MA MX MY NG NL NO NZ PE PH PK PL PT RO RS SA SE SG SI SK TH TN TR TW UA US VN ZA'
+).split(' ');
+
+// Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
+export const VIS_FIELDS = ['region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+export type VisField = (typeof VIS_FIELDS)[number];
+export type Vis = 'public' | 'peers' | 'hidden';
+export type Mode = 'peers' | 'public';
+
+export const DEFAULT_VIS: Record<VisField, Vis> = {
+  region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
+  linkedin: 'hidden', website: 'hidden', photo: 'hidden',
+};
