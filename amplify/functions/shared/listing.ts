@@ -126,7 +126,9 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     region: str(input.region, 80) || null,
     languages: pick(input.languages, LANGUAGES),
     domains: pick(input.domains, DOMAINS),
-    courses: Array.isArray(input.courses) ? [...new Set(input.courses.map(cleanCourse).filter((x): x is string => !!x))].slice(0, MAX_COURSES) : [],
+    courses: courseList(input.courses),
+    approvedCourses: Array.isArray(input.approvedCourses) ? courseList(input.approvedCourses) : (prev?.approvedCourses ?? null),
+    approvedAt: Array.isArray(input.approvedCourses) ? str(input.approvedAt, 40) || new Date().toISOString() : (prev?.approvedAt ?? null),
     certifications: pick(input.certifications, CERTIFICATIONS),
     linkedin: url(input.linkedin, /(^|\.)linkedin\.com$/i) || null,
     website: url(input.website) || null,
@@ -137,6 +139,8 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     uiLang: input.uiLang === 'en' ? 'en' : 'fr',
   };
 }
+
+const courseList = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(cleanCourse).filter((x): x is string => !!x))].slice(0, MAX_COURSES) : []);
 
 function applyCheck(l: Listing, c: BadgeCheck) {
   const now = new Date().toISOString();
@@ -162,6 +166,8 @@ export async function saveMyListing(who: Who, raw: unknown) {
   const prev = await byOwner(who.sub);
   const fields = clean(input, prev);
   if (!fields.displayName || !fields.country) throw new Error('missing');
+  // Avec un rapport AAI importé, seuls les cours habilités peuvent être affichés
+  if (fields.approvedCourses?.length) fields.courses = fields.courses.filter((c) => fields.approvedCourses!.includes(c));
   const badgeUrl = str(input.badgeUrl, 300) || prev?.badgeUrl || '';
   if (!badgeUrl) throw new Error('missing');
   const l: Listing = { ...(prev ?? { id: randomUUID(), owner: who.sub }), ...fields, badgeUrl, username: who.username };

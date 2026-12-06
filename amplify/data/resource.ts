@@ -19,6 +19,8 @@ const schema = a.schema({
       languages: a.string().array(),
       domains: a.string().array(),
       courses: a.string().array(),
+      approvedCourses: a.string().array(), // cours habilités, lus dans le rapport AAI Report
+      approvedAt: a.string(),
       certifications: a.string().array(),
       linkedin: a.string(),
       website: a.string(),

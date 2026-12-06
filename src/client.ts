@@ -38,6 +38,8 @@ export type MyListing = Card & {
   visibility: Record<VisField, Vis>;
   hiddenByAdmin?: boolean;
   certsSource?: 'credly' | null;
+  approvedCourses?: string[] | null;
+  approvedAt?: string | null;
   certsReadAt?: string | null;
 };
 

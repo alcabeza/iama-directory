@@ -14,18 +14,18 @@ type Prefill = { displayName?: string | null; linkedin?: string | null; certific
 
 type Form = {
   displayName: string; title: string; bio: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
-  linkedin: string; website: string; photo: string; badgeUrl: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
+  linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
   displayName: '', title: '', bio: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
-  photo: '', badgeUrl: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
+  photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
   displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
-  badgeUrl: l.badgeUrl ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
+  badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
 
 // Recadrage carré centré, 256 × 256, JPEG (comme le profil formateur d'iama.fr)
@@ -53,18 +53,19 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
   return c;
 }
 
-function Multi({ label, options, value, onChange, name }: { label: string; options: readonly string[]; value: string[]; onChange: (v: string[]) => void; name?: (o: string) => string }) {
+function Multi({ label, options, value, onChange, name, allowed, note }: { label: string; options: readonly string[]; value: string[]; onChange: (v: string[]) => void; name?: (o: string) => string; allowed?: string[] | null; note?: string }) {
   return (
     <fieldset className="multi">
       <legend>{label}</legend>
       <div className="multi-grid">
         {options.map((o) => (
-          <label key={o} className={`multi-opt ${value.includes(o) ? 'on' : ''}`}>
-            <input type="checkbox" checked={value.includes(o)} onChange={(e) => onChange(e.target.checked ? [...value, o] : value.filter((x) => x !== o))} />
+          <label key={o} className={`multi-opt ${value.includes(o) ? 'on' : ''} ${allowed && !allowed.includes(o) ? 'off' : ''}`}>
+            <input type="checkbox" checked={value.includes(o)} disabled={!!allowed && !allowed.includes(o)} onChange={(e) => onChange(e.target.checked ? [...value, o] : value.filter((x) => x !== o))} />
             {name ? name(o) : o}
           </label>
         ))}
       </div>
+      {note && <p className="small muted">{note}</p>}
     </fieldset>
   );
 }
@@ -133,6 +134,8 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         displayName: p.displayName || r.displayName,
         country: r.country || p.country,
         courses: r.courses,
+        approvedCourses: r.courses,
+        approvedAt: r.report.scrapedAt,
         domains: [...new Set([...p.domains, ...r.domains])],
         certifications: credly ? p.certifications : r.certifications,
       }));
@@ -262,7 +265,16 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           </label>
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />
           <Multi label={t.fields.domains} options={DOMAINS} value={f.domains} onChange={(v) => set('domains', v)} />
-          <Multi label={t.fields.courses} options={[...new Set([...COURSES, ...f.courses])].sort((a, b) => a.localeCompare(b))} value={f.courses} onChange={(v) => set('courses', v)} />
+          <Multi
+            label={t.fields.courses}
+            options={f.approvedCourses
+              ? [...f.approvedCourses, ...COURSES.filter((c) => !f.approvedCourses!.includes(c))]
+              : [...new Set([...COURSES, ...f.courses])].sort((a, b) => a.localeCompare(b))}
+            value={f.courses}
+            onChange={(v) => set('courses', v)}
+            allowed={f.approvedCourses}
+            note={f.approvedCourses ? t.coursesApproved(f.approvedCourses.length, fmtDate(f.approvedAt, lang)) : undefined}
+          />
           {listing?.certsSource === 'credly' ? (
             <fieldset className="multi">
               <legend>{t.fields.certifications}</legend>
