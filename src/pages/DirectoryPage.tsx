@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { client, errText, parseJson, publicClient, type Card } from '../client';
-import { COURSES, DOMAINS, LANGUAGE_NAMES } from '../catalog';
+import { DOMAINS, LANGUAGE_NAMES } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
@@ -32,7 +32,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
   const countries = useMemo(() => [...new Set(list.map((c) => c.country))].sort((a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang)), [list, lang]);
   const languages = useMemo(() => [...new Set(list.flatMap((c) => c.languages ?? []))], [list]);
   const domains = useMemo(() => DOMAINS.filter((d) => list.some((c) => c.domains?.includes(d))), [list]);
-  const courses = useMemo(() => COURSES.filter((d) => list.some((c) => c.courses?.includes(d))), [list]);
+  const courses = useMemo(() => [...new Set(list.flatMap((c) => c.courses ?? []))].sort((a, b) => a.localeCompare(b)), [list]);
   const shown = list.filter((c) =>
     (!q || norm(c.displayName).includes(norm(q))) &&
     (!country || c.country === country) &&

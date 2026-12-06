@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { CERTIFICATIONS } from '../../../src/catalog';
+import { CERTIFICATIONS, matchCertification } from '../../../src/catalog';
 
 // Vérification d'un badge Credly à partir de son URL publique.
 // 1. Page JSON publique du badge (nom du badge, titulaire, expiration, état).
@@ -66,17 +66,13 @@ export function profileFrom(url: string): string | null {
   return m ? m[1] : null;
 }
 
-// « AWS Certified Solutions Architect – Professional » → « Solutions Architect – Professional » ; ancien nom SysOps → CloudOps
-const certKey = (s: string) => s.replace(/^AWS Certified\s+/i, '').replace(/\s+[-–—]\s+/g, ' – ').replace(/\s+/g, ' ').trim().toLowerCase();
-const CERT_ALIASES: Record<string, string> = { 'sysops administrator – associate': 'CloudOps Engineer – Associate' };
 function activeCertifications(badges: any[]): string[] {
   const out = new Set<string>();
   for (const b of badges) {
     const name = String(b.badge_template?.name ?? '');
     if (!/^AWS Certified\b/i.test(name) || b.state === 'revoked' || b.state === 'rejected' || b.revoked_at) continue;
     if (b.expires_at_date && Date.parse(b.expires_at_date) < Date.now()) continue;
-    const k = certKey(name);
-    const match = CERTIFICATIONS.find((c) => certKey(c) === k) ?? CERT_ALIASES[k];
+    const match = matchCertification(name);
     if (match) out.add(match);
   }
   return CERTIFICATIONS.filter((c) => out.has(c));

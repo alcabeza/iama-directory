@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { CERTIFICATIONS, COUNTRIES, DEFAULT_VIS, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -126,7 +126,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     region: str(input.region, 80) || null,
     languages: pick(input.languages, LANGUAGES),
     domains: pick(input.domains, DOMAINS),
-    courses: pick(input.courses, COURSES),
+    courses: Array.isArray(input.courses) ? [...new Set(input.courses.map(cleanCourse).filter((x): x is string => !!x))].slice(0, MAX_COURSES) : [],
     certifications: pick(input.certifications, CERTIFICATIONS),
     linkedin: url(input.linkedin, /(^|\.)linkedin\.com$/i) || null,
     website: url(input.website) || null,

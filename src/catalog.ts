@@ -48,3 +48,19 @@ export const DEFAULT_VIS: Record<VisField, Vis> = {
   title: 'peers', bio: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
+
+// « AWS Certified Solutions Architect - Professional » → « Solutions Architect – Professional » ; ancien nom SysOps → CloudOps
+const certKey = (s: string) => s.replace(/^AWS Certified\s+/i, '').replace(/^'+/, '').replace(/\s+[-–—]\s+/g, ' – ').replace(/\s+/g, ' ').trim().toLowerCase();
+const CERT_ALIASES: Record<string, string> = { 'sysops administrator – associate': 'CloudOps Engineer – Associate' };
+export function matchCertification(name: string): string | null {
+  const k = certKey(name);
+  return CERTIFICATIONS.find((c) => certKey(c) === k) ?? CERT_ALIASES[k] ?? null;
+}
+
+// Cours : noms officiels du catalogue AWS (ceux du portail AAI), au-delà de la liste de suggestions ci-dessus
+export function cleanCourse(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const s = v.replace(/\s+/g, ' ').trim();
+  return s.length >= 3 && s.length <= 120 && /^[\p{L}\p{N} :–\-()&,.'’/+]+$/u.test(s) ? s : null;
+}
+export const MAX_COURSES = 80;

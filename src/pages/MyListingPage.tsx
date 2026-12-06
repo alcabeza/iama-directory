@@ -8,6 +8,7 @@ import { countryName, fmtDate, type Texts } from '../texts';
 import { Avatar } from '../TrainerCard';
 import { CardView } from './CardView';
 import { BOOKMARKLET, takeLinkedInImport, type LinkedInImport } from '../linkedinImport';
+import { AaiReportError, parseAaiReport } from '../aaiReportImport';
 
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
@@ -79,6 +80,9 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
   const bmRef = useRef<HTMLAnchorElement>(null);
   const [imported, setImported] = useState<LinkedInImport | null>(null);
   const [help, setHelp] = useState(false);
+  const [aaiHelp, setAaiHelp] = useState(false);
+  const [aaiMsg, setAaiMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const aaiRef = useRef<HTMLInputElement>(null);
   // Le lien du favori est posé hors de React (React refuse les adresses javascript: dans href)
   useEffect(() => { bmRef.current?.setAttribute('href', BOOKMARKLET); });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -117,6 +121,26 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
     if (mode === 'peers') for (const k of VIS_FIELDS) if (visibility[k] === 'public') visibility[k] = 'peers';
     return { ...p, mode, visibility };
   });
+
+  // Rapport « AAI Instructor Report » : lu dans le navigateur, préremplit nom, pays, cours, domaines, certifications
+  async function importAaiReport(file: File) {
+    setAaiMsg(null);
+    try {
+      const r = parseAaiReport(await file.text());
+      const credly = listing?.certsSource === 'credly';
+      setF((p) => ({
+        ...p,
+        displayName: p.displayName || r.displayName,
+        country: r.country || p.country,
+        courses: r.courses,
+        domains: [...new Set([...p.domains, ...r.domains])],
+        certifications: credly ? p.certifications : r.certifications,
+      }));
+      setAaiMsg({ ok: true, text: t.aaiDone(r.courses.length, r.domains.length, credly ? 0 : r.certifications.length, fmtDate(r.report.scrapedAt, lang)) });
+    } catch (e) {
+      setAaiMsg({ ok: false, text: e instanceof AaiReportError && e.message === 'json' ? t.aaiBadJson : t.aaiBadFormat });
+    }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -182,6 +206,25 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           <label>{t.fields.displayName} *<input value={f.displayName} onChange={(e) => set('displayName', e.target.value)} required maxLength={80} /></label>
           <div className="li-import">
             <div className="li-import-row">
+              <strong>{t.aaiTitle}</strong>
+              <button type="button" className="info-btn" aria-expanded={aaiHelp} aria-controls="aai-help" aria-label={t.aaiHelpLabel} onClick={() => setAaiHelp((v) => !v)}>?</button>
+            </div>
+            {aaiHelp && (
+              <div id="aai-help" className="info-bubble" role="note">
+                <ol>{t.aaiSteps.map((s) => <li key={s}>{s}</li>)}</ol>
+                <p className="small muted">{t.aaiPrivacy}</p>
+                <p className="small"><a href="https://github.com/alcabeza/aai-instructor-report" target="_blank" rel="noopener noreferrer">{t.aaiGetExtension}</a></p>
+              </div>
+            )}
+            <div className="li-import-row">
+              <input ref={aaiRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) importAaiReport(file); e.target.value = ''; }} />
+              <button type="button" className="btn secondary" onClick={() => aaiRef.current?.click()}>{t.aaiChoose}</button>
+              <span className="small muted">{t.aaiWhat}</span>
+            </div>
+            {aaiMsg && <p className={aaiMsg.ok ? 'ok-msg' : 'error small'} role="status">{aaiMsg.text}</p>}
+          </div>
+          <div className="li-import">
+            <div className="li-import-row">
               <strong>{t.liTitle}</strong>
               <button type="button" className="info-btn" aria-expanded={help} aria-controls="li-help" aria-label={t.liHelpLabel} onClick={() => setHelp((v) => !v)}>?</button>
             </div>
@@ -219,7 +262,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           </label>
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />
           <Multi label={t.fields.domains} options={DOMAINS} value={f.domains} onChange={(v) => set('domains', v)} />
-          <Multi label={t.fields.courses} options={COURSES} value={f.courses} onChange={(v) => set('courses', v)} />
+          <Multi label={t.fields.courses} options={[...new Set([...COURSES, ...f.courses])].sort((a, b) => a.localeCompare(b))} value={f.courses} onChange={(v) => set('courses', v)} />
           {listing?.certsSource === 'credly' ? (
             <fieldset className="multi">
               <legend>{t.fields.certifications}</legend>
