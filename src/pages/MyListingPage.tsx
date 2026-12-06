@@ -45,8 +45,9 @@ async function toAvatar(file: File): Promise<string> {
 }
 
 /** Aperçu calculé dans le navigateur avec les mêmes règles que le serveur. */
-function previewCard(f: Form, level: 'public' | 'peers'): Card {
-  const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
+function previewCard(f: Form, level: 'public' | 'peers' | 'amazon'): Card {
+  const v = f.visibility;
+  const open = (k: VisField) => (level === 'public' ? v[k] === 'public' : level === 'peers' ? v[k] === 'public' || v[k] === 'peers' : v[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
     availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
@@ -209,7 +210,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
   if (listing === undefined) return <main className="page"><p className="muted">{t.loading}</p></main>;
 
   const sorted = [...COUNTRIES].sort((a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang));
-  const levels: Vis[] = f.mode === 'public' ? ['public', 'peers', 'hidden'] : ['peers', 'hidden'];
+  const levels: Vis[] = f.mode === 'public' ? ['public', 'peers', 'amazon', 'hidden'] : ['peers', 'amazon', 'hidden'];
 
   return (
     <main className="page me-page">
@@ -436,7 +437,13 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         <aside className="me-preview">
           <h2 className="section">{t.preview}</h2>
           <h3 className="small muted">{t.previewPeers}</h3>
-          <CardView c={{ ...previewCard(f, 'peers'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications !== 'hidden' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
+          <CardView c={{ ...previewCard(f, 'peers'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: ['public', 'peers'].includes(f.visibility.certifications) ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
+          {Object.values(f.visibility).includes('amazon') && (
+            <>
+              <h3 className="small muted">{t.previewAmazon}</h3>
+              <CardView c={{ ...previewCard(f, 'amazon'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications !== 'hidden' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
+            </>
+          )}
           <h3 className="small muted">{t.previewPublic}</h3>
           {f.mode === 'public' ? <CardView c={{ ...previewCard(f, 'public'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications === 'public' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} /> : <p className="muted small">{t.previewNone}</p>}
           {listing && (

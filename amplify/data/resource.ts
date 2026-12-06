@@ -57,10 +57,10 @@ const schema = a.schema({
 
   // Annuaire public : fiches en mode public, champs ouverts au public
   publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
-  // Annuaire des pairs : toutes les fiches vérifiées, pour les AAI vérifiés
+  // Annuaire des pairs : AAI vérifiés (groupe aai), administrateur, ou salariés Amazon (@amazon.com) — contrôlé dans la Lambda
   publicListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
-  peerListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.groups([AAI, ADMIN])]).handler(a.handler.function(api)),
-  peerDirectory: a.query().returns(a.json()).authorization((allow) => [allow.groups([AAI, ADMIN])]).handler(a.handler.function(api)),
+  peerListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  peerDirectory: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
   // Inscription : vérification du badge puis création du compte dans le pool partagé
   register: a
     .mutation()

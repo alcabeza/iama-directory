@@ -4,10 +4,11 @@ import type { Lang } from '../i18n';
 import type { Texts } from '../texts';
 import type { Session } from '../App';
 import { CardView } from './CardView';
+import { isAmazonEmail } from '../catalog';
 
 // Fiche seule, à l'adresse #/aai/<slug> : ce que voit ce lecteur (visiteur ou AAI connecté)
 export default function ListingPage({ slug, t, lang, session }: { slug: string; t: Texts; lang: Lang; session: Session }) {
-  const peer = !!session && (session.groups.includes('aai') || session.groups.includes('directory-admin'));
+  const peer = !!session && (session.groups.includes('aai') || session.groups.includes('directory-admin') || isAmazonEmail(session.email));
   const [card, setCard] = useState<Card | null | undefined>(undefined);
   const [peersOnly, setPeersOnly] = useState(false);
   const [error, setError] = useState('');

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { client, errText, parseJson, publicClient, type Card } from '../client';
-import { DOMAINS, LANGUAGE_NAMES, hasSchedule } from '../catalog';
+import { DOMAINS, LANGUAGE_NAMES, hasSchedule, isAmazonEmail } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
@@ -11,7 +11,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 
 // Annuaire : fiches publiques pour tous, annuaire complet pour les AAI vérifiés
 export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: Lang; session: Session }) {
-  const peer = !!session && (session.groups.includes('aai') || session.groups.includes('directory-admin'));
+  const peer = !!session && (session.groups.includes('aai') || session.groups.includes('directory-admin') || isAmazonEmail(session.email));
   const [cards, setCards] = useState<Card[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');

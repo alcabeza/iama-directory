@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { isAmazonEmail, type ReaderLevel, AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -21,7 +21,7 @@ const SITE = 'https://directory.iama.fr';
 const FROM = 'IAMA Directory <no-reply@iama.fr>';
 
 export type Listing = Record<string, any> & { id: string; owner?: string; status?: string; mode?: string; visibility?: any };
-export type Who = { sub?: string; username?: string; groups?: string[] | null };
+export type Who = { sub?: string; username?: string; groups?: string[] | null; claims?: Record<string, unknown> };
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const pick = (v: unknown, allowed: readonly string[], max = 40) =>
@@ -71,10 +71,20 @@ export async function setAai(username: string, on: boolean) {
 }
 
 // ---- Vues filtrées ----
-function card(l: Listing, level: 'public' | 'peers') {
+/** Niveau de lecture de l'utilisateur connecté : Amazon (adresse @amazon.com vérifiée, ou administrateur), pairs (groupe aai), sinon refus. */
+export function readerLevel(who: Who): Exclude<ReaderLevel, 'public'> {
+  const g = who.groups ?? [];
+  const email = String(who.claims?.email ?? '');
+  const verified = who.claims?.email_verified === true || who.claims?.email_verified === 'true';
+  if (g.includes('directory-admin') || (verified && isAmazonEmail(email))) return 'amazon';
+  if (g.includes(AAI_GROUP)) return 'peers';
+  throw new Error('Unauthorized');
+}
+
+function card(l: Listing, level: ReaderLevel) {
   const vis = visOf(l);
   l = { ...l, availability: l.availability ?? (l.openToWork ? 'open' : 'contact') };
-  const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : vis[f] !== 'hidden');
+  const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : level === 'peers' ? vis[f] === 'public' || vis[f] === 'peers' : vis[f] !== 'hidden');
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
   for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
   if (out.affiliation === 'atp' && l.atpPartners?.length) out.atpPartners = l.atpPartners;
@@ -93,11 +103,12 @@ const shown = (l: Listing) => l.status === 'verified' && !l.hidden;
 export async function publicDirectory() {
   return (await scanAll()).filter((l) => shown(l) && l.mode === 'public').map((l) => card(l, 'public'));
 }
-export async function peerDirectory() {
-  return (await scanAll()).filter(shown).map((l) => card(l, 'peers'));
+export async function peerDirectory(who: Who) {
+  const level = readerLevel(who);
+  return (await scanAll()).filter(shown).map((l) => card(l, level));
 }
 
-export async function listingBySlug(slug: string, level: 'public' | 'peers') {
+export async function listingBySlug(slug: string, level: ReaderLevel) {
   const l = (await scanAll()).find((x) => x.slug === slug);
   if (!l || !shown(l)) return null;
   if (level === 'public' && l.mode !== 'public') return { peersOnly: true };
@@ -139,7 +150,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
   const visibility = {} as Record<VisField, Vis>;
   for (const f of VIS_FIELDS) {
     let v = (rawVis as Record<string, unknown>)[f] as Vis;
-    if (!['public', 'peers', 'hidden'].includes(v)) v = (prev ? visOf(prev)[f] : DEFAULT_VIS[f]);
+    if (!['public', 'peers', 'amazon', 'hidden'].includes(v)) v = (prev ? visOf(prev)[f] : DEFAULT_VIS[f]);
     if (mode === 'peers' && v === 'public') v = 'peers';
     visibility[f] = v;
   }
@@ -268,11 +279,24 @@ export async function register(raw: unknown) {
   const country = str(input.country, 2);
   const badgeUrl = str(input.badgeUrl, 300);
   const lang = input.lang === 'en' ? 'en' : 'fr';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || !COUNTRIES.includes(country) || !badgeUrl) return { ok: false, reason: 'missing' };
+  const amazonReader = isAmazonEmail(email) && !badgeUrl;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || (!amazonReader && (!COUNTRIES.includes(country) || !badgeUrl))) return { ok: false, reason: 'missing' };
 
   // Adresse déjà connue du pool : rien n'est créé, l'AAI se connecte avec ses identifiants iama.fr
   const exists = await cognito.send(new AdminGetUserCommand({ UserPoolId: POOL, Username: email })).then(() => true, () => false);
   if (exists) return { ok: true, created: false, existing: true };
+
+  // Salarié Amazon sans badge AAI : compte de lecture (annuaire des pairs + champs « Amazon »), sans fiche
+  if (amazonReader) {
+    const temp = tempPassword();
+    const u = await cognito.send(new AdminCreateUserCommand({
+      UserPoolId: POOL, Username: email, TemporaryPassword: temp, MessageAction: 'SUPPRESS',
+      UserAttributes: [{ Name: 'email', Value: email }, { Name: 'email_verified', Value: 'true' }],
+    }));
+    await cognito.send(new AdminAddUserToGroupCommand({ UserPoolId: POOL, Username: u.User?.Username ?? email, GroupName: DIRECTORY_ONLY }));
+    await sendWelcome(email, temp, lang, true);
+    return { ok: true, created: true, status: 'amazon' };
+  }
 
   const c = await checkBadge(badgeUrl, displayName, email);
   if (c.status === 'failed' || c.status === 'expired') return { ok: false, reason: c.note };
@@ -311,7 +335,7 @@ function tempPassword() {
   return chars.join('');
 }
 
-async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en') {
+async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en', amazon = false) {
   const fr = {
     subject: 'iama Directory : votre accès',
     body: `Bonjour,\n\nVotre badge AWS Authorized Instructor a été reçu et votre compte iama Directory est créé.\n\nIdentifiant : ${email}\nMot de passe temporaire : ${temp}\n\nConnectez-vous sur ${SITE}/#/login : vous choisirez votre mot de passe définitif et activerez la double authentification, puis vous compléterez votre fiche.\n\nIAMA`,
@@ -320,7 +344,11 @@ async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en') {
     subject: 'iama Directory: your access',
     body: `Hello,\n\nYour AWS Authorized Instructor badge was received and your iama Directory account is created.\n\nUsername: ${email}\nTemporary password: ${temp}\n\nSign in at ${SITE}/#/login: you will choose your own password and set up two-factor authentication, then complete your listing.\n\nIAMA`,
   };
-  const m = lang === 'en' ? en : fr;
+  const am = {
+    fr: { subject: fr.subject, body: `Bonjour,\n\nVotre accès Amazon à iama Directory est créé : vous voyez l’annuaire des AAI vérifiés et les informations qu’ils réservent à Amazon.\n\nIdentifiant : ${email}\nMot de passe temporaire : ${temp}\n\nConnectez-vous sur ${SITE}/#/login : vous choisirez votre mot de passe définitif et activerez la double authentification.\n\nIAMA` },
+    en: { subject: en.subject, body: `Hello,\n\nYour Amazon access to iama Directory is ready: you see the directory of verified AAIs and the details they reserve for Amazon.\n\nUsername: ${email}\nTemporary password: ${temp}\n\nSign in at ${SITE}/#/login: you will choose your own password and set up two-factor authentication.\n\nIAMA` },
+  };
+  const m = amazon ? am[lang] : lang === 'en' ? en : fr;
   await ses.send(new SendEmailCommand({
     FromEmailAddress: FROM,
     Destination: { ToAddresses: [email] },

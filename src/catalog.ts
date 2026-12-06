@@ -41,7 +41,10 @@ export const COUNTRIES = (
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
 export const VIS_FIELDS = ['availability', 'contactEmail', 'phone', 'delivery', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
 export type VisField = (typeof VIS_FIELDS)[number];
-export type Vis = 'public' | 'peers' | 'hidden';
+export type Vis = 'public' | 'peers' | 'amazon' | 'hidden';
+// Niveau du lecteur : public < pairs AAI < Amazon (adresse @amazon.com vérifiée) ; un champ « amazon » n'est vu que d'Amazon
+export type ReaderLevel = 'public' | 'peers' | 'amazon';
+export const isAmazonEmail = (e: string | null | undefined) => /@amazon\.com$/i.test((e ?? '').trim());
 export type Mode = 'peers' | 'public';
 
 export const DEFAULT_VIS: Record<VisField, Vis> = {

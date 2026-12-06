@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { errText, parseJson, publicClient } from '../client';
-import { COUNTRIES } from '../catalog';
+import { COUNTRIES, isAmazonEmail } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 
@@ -17,6 +17,7 @@ export default function Register({ t, lang }: { t: Texts; lang: Lang }) {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
 
+  const amazon = isAmazonEmail(email);
   const sorted = [...COUNTRIES].sort((a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang));
 
   async function submit(e: React.FormEvent) {
@@ -30,7 +31,7 @@ export default function Register({ t, lang }: { t: Texts; lang: Lang }) {
       const out = parseJson(r.data) as { ok: boolean; reason?: string; created?: boolean; existing?: boolean; status?: string };
       if (!out.ok) setError(t.reasons[out.reason ?? ''] ?? t.error);
       else if (out.existing) setDone(t.regExists);
-      else if (out.created) setDone(out.status === 'verified' ? t.regDone : t.regReview);
+      else if (out.created) setDone(out.status === 'amazon' ? t.regAmazonDone : out.status === 'verified' ? t.regDone : t.regReview);
       else setDone(t.regDone);
     } catch (err) {
       setError(errText(err) || t.error);
@@ -58,8 +59,9 @@ export default function Register({ t, lang }: { t: Texts; lang: Lang }) {
               {sorted.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
             </select>
           </label>
-          <label>{t.fields.badgeUrl} *
-            <input type="url" inputMode="url" placeholder="https://www.credly.com/users/…" value={badgeUrl} onChange={(e) => setBadgeUrl(e.target.value)} required />
+          {amazon && <p className="ro-notice small">{t.regAmazon}</p>}
+          <label>{t.fields.badgeUrl}{amazon ? '' : ' *'}
+            <input type="url" inputMode="url" placeholder="https://www.credly.com/users/…" value={badgeUrl} onChange={(e) => setBadgeUrl(e.target.value)} required={!amazon} />
             <span className="small">{t.badgeHelp}</span>
           </label>
           <label className="hp" aria-hidden="true">Company<input tabIndex={-1} autoComplete="off" value={company} onChange={(e) => setCompany(e.target.value)} /></label>

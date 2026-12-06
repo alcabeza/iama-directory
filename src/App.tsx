@@ -8,6 +8,7 @@ import { applyTheme, resolveTheme, saveLang, saveTheme, storedLang, storedTheme,
 import type { Lang } from './i18n';
 import { texts } from './texts';
 import { groups } from './client';
+import { isAmazonEmail } from './catalog';
 import DirectoryPage from './pages/DirectoryPage';
 import Register from './pages/Register';
 import MyListingPage from './pages/MyListingPage';
@@ -75,6 +76,7 @@ export default function App() {
 
   const dark = resolveTheme(theme) === 'dark';
   const isAdmin = !!session?.groups.includes('directory-admin');
+  const amazonOnly = !!session && isAmazonEmail(session.email) && !session.groups.includes('aai') && !isAdmin;
   const nav = (to: string, label: string) => (
     <a href={`#${to}`} className={route === to ? 'on' : ''} aria-current={route === to ? 'page' : undefined}>{label}</a>
   );
@@ -87,7 +89,7 @@ export default function App() {
           <>
             <nav className="dir-nav" aria-label={t.app}>
               {nav('/', t.directory)}
-              {session && nav('/me', t.myListing)}
+              {session && !amazonOnly && nav('/me', t.myListing)}
               {isAdmin && nav('/admin', t.admin)}
             </nav>
             <div className="lang-switch" role="group" aria-label={t.langLabel}>
