@@ -78,16 +78,27 @@ export function cleanPartners(v: unknown): string[] {
 export const AVAILABILITIES = ['open', 'contact', 'closed'] as const;
 export type Availability = (typeof AVAILABILITIES)[number];
 
-// Modalités de formation et horaires acceptés
-export const DELIVERY_KEYS = ['vilt', 'viltEquip', 'ilt', 'iltAbroad', 'hybrid', 'offHours', 'weekends'] as const;
-export type DeliveryKey = (typeof DELIVERY_KEYS)[number];
-export type Delivery = Partial<Record<DeliveryKey, boolean>>;
+// Modalités de formation et, pour chacune, les options qui la complètent (équipement, étranger, horaires)
+export const MODES = ['vilt', 'ilt', 'hybrid'] as const;
+export type Mode3 = (typeof MODES)[number];
+export const MODE_OPTIONS: Record<Mode3, string[]> = {
+  vilt: ['viltEquip', 'viltOffHours', 'viltWeekends'],
+  ilt: ['iltAbroad', 'iltOffHours', 'iltWeekends'],
+  hybrid: ['hybridOffHours', 'hybridWeekends'],
+};
+export const DELIVERY_KEYS = [...MODES, ...Object.values(MODE_OPTIONS).flat()] as string[];
+export type DeliveryKey = string;
+export type Delivery = Record<string, boolean>;
 export function cleanDelivery(v: unknown): Delivery | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
   const d: Delivery = {};
-  for (const k of DELIVERY_KEYS) if (o[k] === true) d[k] = true;
-  if (!d.vilt) delete d.viltEquip;
-  if (!d.ilt) delete d.iltAbroad;
+  for (const m of MODES) {
+    if (o[m] !== true) continue;
+    d[m] = true;
+    for (const k of MODE_OPTIONS[m]) if (o[k] === true) d[k] = true;
+  }
   return Object.keys(d).length ? d : null;
 }
+/** Vrai si au moins une modalité cochée accepte cette option d'horaire (offHours / weekends). */
+export const hasSchedule = (d: Delivery | null | undefined, opt: 'OffHours' | 'Weekends') => !!d && MODES.some((m) => d[m] && d[m + opt]);

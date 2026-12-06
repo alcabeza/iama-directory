@@ -1,5 +1,5 @@
 import { OpenAvatar } from '../OpenAvatar';
-import { LANGUAGE_NAMES } from '../catalog';
+import { LANGUAGE_NAMES, MODES, MODE_OPTIONS } from '../catalog';
 import type { Card } from '../client';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -31,11 +31,11 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
       {c.bio && <p className="dir-bio small">{c.bio}</p>}
       {c.delivery && (
         <div className="chips">
-          {c.delivery.vilt && <span className="chip mode">{t.deliveryChips.vilt}{c.delivery.viltEquip ? ` · ${t.deliveryChips.viltEquip}` : ''}</span>}
-          {c.delivery.ilt && <span className="chip mode">{t.deliveryChips.ilt}{c.delivery.iltAbroad ? ` · ${t.deliveryChips.iltAbroad}` : ''}</span>}
-          {c.delivery.hybrid && <span className="chip mode">{t.deliveryChips.hybrid}</span>}
-          {c.delivery.offHours && <span className="chip mode">{t.deliveryChips.offHours}</span>}
-          {c.delivery.weekends && <span className="chip mode">{t.deliveryChips.weekends}</span>}
+          {MODES.filter((m) => c.delivery![m]).map((m) => (
+            <span key={m} className="chip mode">
+              {[t.deliveryChips[m], ...MODE_OPTIONS[m].filter((k) => c.delivery![k]).map((k) => t.deliveryChips[k])].join(' · ')}
+            </span>
+          ))}
         </div>
       )}
       {langs.length > 0 && <p className="small"><strong>{t.fields.languages} :</strong> {langs.join(', ')}</p>}

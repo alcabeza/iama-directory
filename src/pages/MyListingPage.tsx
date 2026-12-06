@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Delivery, type DeliveryKey, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
+  type Delivery, type DeliveryKey, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -92,8 +92,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
   const setDelivery = (k: DeliveryKey, on: boolean) => setF((p) => {
     const d: Delivery = { ...p.delivery, [k]: on };
     if (!on) delete d[k];
-    if (!d.vilt) delete d.viltEquip;
-    if (!d.ilt) delete d.iltAbroad;
+    for (const m of MODES) if (!d[m]) for (const o of MODE_OPTIONS[m]) delete d[o];
     return { ...p, delivery: d };
   });
 
@@ -320,17 +319,13 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           </label>
           <fieldset className="multi delivery">
             <legend>{t.fields.delivery}</legend>
-            {([['vilt', 'viltEquip'], ['ilt', 'iltAbroad'], ['hybrid', null]] as [DeliveryKey, DeliveryKey | null][]).map(([k, sub]) => (
-              <div key={k} className="delivery-row">
-                <label className="check"><input type="checkbox" checked={!!f.delivery[k]} onChange={(e) => setDelivery(k, e.target.checked)} /> <span>{t.deliveryLabels[k]}</span></label>
-                {sub && f.delivery[k] && (
-                  <label className="check sub"><input type="checkbox" checked={!!f.delivery[sub]} onChange={(e) => setDelivery(sub, e.target.checked)} /> <span>{t.deliveryLabels[sub]}</span></label>
-                )}
+            {MODES.map((m) => (
+              <div key={m} className="delivery-row">
+                <label className="check"><input type="checkbox" checked={!!f.delivery[m]} onChange={(e) => setDelivery(m, e.target.checked)} /> <span>{t.deliveryLabels[m]}</span></label>
+                {f.delivery[m] && MODE_OPTIONS[m].map((k) => (
+                  <label key={k} className="check sub"><input type="checkbox" checked={!!f.delivery[k]} onChange={(e) => setDelivery(k, e.target.checked)} /> <span>{t.deliveryLabels[k]}</span></label>
+                ))}
               </div>
-            ))}
-            <p className="small muted">{t.scheduleTitle}</p>
-            {(['offHours', 'weekends'] as DeliveryKey[]).map((k) => (
-              <label key={k} className="check"><input type="checkbox" checked={!!f.delivery[k]} onChange={(e) => setDelivery(k, e.target.checked)} /> <span>{t.deliveryLabels[k]}</span></label>
             ))}
           </fieldset>
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />

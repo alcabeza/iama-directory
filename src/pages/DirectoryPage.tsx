@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { client, errText, parseJson, publicClient, type Card } from '../client';
-import { DOMAINS, LANGUAGE_NAMES } from '../catalog';
+import { DOMAINS, LANGUAGE_NAMES, hasSchedule } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
@@ -42,7 +42,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
     (!domain || c.domains?.includes(domain)) &&
     (!course || c.courses?.includes(course)) &&
     (!onlyOpen || c.availability === 'open') &&
-    (!mode || !!(c.delivery as Record<string, boolean> | null | undefined)?.[mode]));
+    (!mode || (mode === 'offHours' ? hasSchedule(c.delivery, 'OffHours') : mode === 'weekends' ? hasSchedule(c.delivery, 'Weekends') : !!c.delivery?.[mode])));
   const filtered = !!(q || country || language || domain || course || onlyOpen || mode);
 
   return (
