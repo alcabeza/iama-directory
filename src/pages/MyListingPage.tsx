@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
+  type Delivery, type DeliveryKey, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -14,17 +14,17 @@ import { AaiReportError, parseAaiReport } from '../aaiReportImport';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; delivery: Delivery; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  availability: 'contact', contactEmail: '', phone: '', displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  availability: 'contact', contactEmail: '', phone: '', delivery: {}, displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', delivery: l.delivery ?? {}, displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -47,7 +47,7 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
   const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
@@ -89,6 +89,13 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
   // Le lien du favori est posé hors de React (React refuse les adresses javascript: dans href)
   useEffect(() => { bmRef.current?.setAttribute('href', BOOKMARKLET); });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
+  const setDelivery = (k: DeliveryKey, on: boolean) => setF((p) => {
+    const d: Delivery = { ...p.delivery, [k]: on };
+    if (!on) delete d[k];
+    if (!d.vilt) delete d.viltEquip;
+    if (!d.ilt) delete d.iltAbroad;
+    return { ...p, delivery: d };
+  });
 
   useEffect(() => {
     (async () => {
@@ -311,6 +318,21 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             <input type="url" inputMode="url" placeholder="https://www.credly.com/users/…" value={f.badgeUrl} onChange={(e) => set('badgeUrl', e.target.value)} required />
             <span className="small">{t.badgeHelp}</span>
           </label>
+          <fieldset className="multi delivery">
+            <legend>{t.fields.delivery}</legend>
+            {([['vilt', 'viltEquip'], ['ilt', 'iltAbroad'], ['hybrid', null]] as [DeliveryKey, DeliveryKey | null][]).map(([k, sub]) => (
+              <div key={k} className="delivery-row">
+                <label className="check"><input type="checkbox" checked={!!f.delivery[k]} onChange={(e) => setDelivery(k, e.target.checked)} /> <span>{t.deliveryLabels[k]}</span></label>
+                {sub && f.delivery[k] && (
+                  <label className="check sub"><input type="checkbox" checked={!!f.delivery[sub]} onChange={(e) => setDelivery(sub, e.target.checked)} /> <span>{t.deliveryLabels[sub]}</span></label>
+                )}
+              </div>
+            ))}
+            <p className="small muted">{t.scheduleTitle}</p>
+            {(['offHours', 'weekends'] as DeliveryKey[]).map((k) => (
+              <label key={k} className="check"><input type="checkbox" checked={!!f.delivery[k]} onChange={(e) => setDelivery(k, e.target.checked)} /> <span>{t.deliveryLabels[k]}</span></label>
+            ))}
+          </fieldset>
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />
           <Multi label={t.fields.domains} options={DOMAINS} value={f.domains} onChange={(v) => set('domains', v)} />
           <Multi

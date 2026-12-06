@@ -33,6 +33,16 @@ const fr = {
   verifiedOn: (d: string) => `vérifié le ${d}`,
   peersOnly: 'Visible des pairs',
   onlyOpen: 'Ouverts aux missions',
+  allModes: 'Toutes modalités',
+  modeFilter: { vilt: 'vILT (virtuel)', ilt: 'ILT (présentiel)', iltAbroad: 'Présentiel hors de son pays', hybrid: 'Hybride', offHours: 'Horaires décalés', weekends: 'Hors lundi-vendredi' } as Record<string, string>,
+  deliveryLabels: {
+    vilt: 'vILT : je forme en virtuel', viltEquip: 'Je dispose de mon propre équipement (poste, micro, caméra, connexion)',
+    ilt: 'ILT : je forme en présentiel', iltAbroad: 'J’accepte des formations en dehors de mon pays',
+    hybrid: 'Hybride : virtuel et présentiel en simultané',
+    offHours: 'J’accepte des sessions en horaires décalés', weekends: 'J’accepte des sessions hors lundi-vendredi',
+  } as Record<string, string>,
+  scheduleTitle: 'Horaires',
+  deliveryChips: { vilt: 'vILT', viltEquip: 'équipé', ilt: 'ILT', iltAbroad: 'international', hybrid: 'Hybride', offHours: 'Horaires décalés', weekends: 'Week-end' } as Record<string, string>,
   availabilityTitle: 'Disponibilité pour des missions de formation',
   availabilityLabels: { open: 'Ouvert aux demandes', contact: 'Joignable', closed: 'Ne pas contacter' } as Record<string, string>,
   availabilityHelp: {
@@ -43,7 +53,7 @@ const fr = {
   contactHelp: 'E-mail et téléphone : masqués par défaut ; choisissez qui les voit dans « Visibilité du profil ». Ils ne s’affichent jamais en « Ne pas contacter ».',
   // Fiche
   fields: {
-    displayName: 'Prénom et nom', availability: 'Disponibilité', contactEmail: 'E-mail de contact', phone: 'Téléphone', title: 'Titre', bio: 'Bio', affiliation: 'Statut', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
+    displayName: 'Prénom et nom', availability: 'Disponibilité', contactEmail: 'E-mail de contact', phone: 'Téléphone', delivery: 'Modalités et horaires', title: 'Titre', bio: 'Bio', affiliation: 'Statut', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
     courses: 'Cours AWS enseignés', certifications: 'Certifications AWS', linkedin: 'Profil LinkedIn', website: 'Site web', photo: 'Photo',
     badgeUrl: 'Adresse de votre profil Credly', email: 'E-mail',
   },
@@ -188,6 +198,16 @@ const en: Texts = {
   verifiedOn: (d: string) => `verified on ${d}`,
   peersOnly: 'Visible to peers',
   onlyOpen: 'Open to training',
+  allModes: 'All delivery modes',
+  modeFilter: { vilt: 'vILT (virtual)', ilt: 'ILT (in person)', iltAbroad: 'In person abroad', hybrid: 'Hybrid', offHours: 'Off-hours', weekends: 'Outside Mon–Fri' },
+  deliveryLabels: {
+    vilt: 'vILT: I teach virtually', viltEquip: 'I have my own equipment (computer, microphone, camera, connection)',
+    ilt: 'ILT: I teach in person', iltAbroad: 'I accept trainings outside my country',
+    hybrid: 'Hybrid: virtual and in person at the same time',
+    offHours: 'I accept off-hours sessions', weekends: 'I accept sessions outside Monday–Friday',
+  },
+  scheduleTitle: 'Schedule',
+  deliveryChips: { vilt: 'vILT', viltEquip: 'equipped', ilt: 'ILT', iltAbroad: 'international', hybrid: 'Hybrid', offHours: 'Off-hours', weekends: 'Weekends' },
   availabilityTitle: 'Availability for training engagements',
   availabilityLabels: { open: 'Open to requests', contact: 'Reachable', closed: 'Do not contact' },
   availabilityHelp: {
@@ -197,7 +217,7 @@ const en: Texts = {
   },
   contactHelp: 'Email and phone: hidden by default; choose who sees them in “Profile visibility”. Never shown with “Do not contact”.',
   fields: {
-    displayName: 'First and last name', availability: 'Availability', contactEmail: 'Contact email', phone: 'Phone', title: 'Headline', bio: 'Bio', affiliation: 'Status', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
+    displayName: 'First and last name', availability: 'Availability', contactEmail: 'Contact email', phone: 'Phone', delivery: 'Delivery and schedule', title: 'Headline', bio: 'Bio', affiliation: 'Status', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
     courses: 'AWS courses taught', certifications: 'AWS Certifications', linkedin: 'LinkedIn profile', website: 'Website', photo: 'Photo',
     badgeUrl: 'Address of your Credly profile', email: 'Email',
   },

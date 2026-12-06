@@ -39,13 +39,13 @@ export const COUNTRIES = (
 ).split(' ');
 
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
-export const VIS_FIELDS = ['availability', 'contactEmail', 'phone', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+export const VIS_FIELDS = ['availability', 'contactEmail', 'phone', 'delivery', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
 export type VisField = (typeof VIS_FIELDS)[number];
 export type Vis = 'public' | 'peers' | 'hidden';
 export type Mode = 'peers' | 'public';
 
 export const DEFAULT_VIS: Record<VisField, Vis> = {
-  availability: 'peers', contactEmail: 'hidden', phone: 'hidden', title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
+  availability: 'peers', contactEmail: 'hidden', phone: 'hidden', delivery: 'peers', title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
 
@@ -77,3 +77,17 @@ export function cleanPartners(v: unknown): string[] {
 // Disponibilité : open = ouvert aux demandes (vert), contact = pas en recherche mais joignable (orange), closed = ne pas contacter (rouge)
 export const AVAILABILITIES = ['open', 'contact', 'closed'] as const;
 export type Availability = (typeof AVAILABILITIES)[number];
+
+// Modalités de formation et horaires acceptés
+export const DELIVERY_KEYS = ['vilt', 'viltEquip', 'ilt', 'iltAbroad', 'hybrid', 'offHours', 'weekends'] as const;
+export type DeliveryKey = (typeof DELIVERY_KEYS)[number];
+export type Delivery = Partial<Record<DeliveryKey, boolean>>;
+export function cleanDelivery(v: unknown): Delivery | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const d: Delivery = {};
+  for (const k of DELIVERY_KEYS) if (o[k] === true) d[k] = true;
+  if (!d.vilt) delete d.viltEquip;
+  if (!d.ilt) delete d.iltAbroad;
+  return Object.keys(d).length ? d : null;
+}

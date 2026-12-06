@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -128,6 +128,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
     availability: availabilityOf(input.availability) ?? availabilityOf(prev?.availability) ?? 'contact',
     contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(input.contactEmail, 254)) ? str(input.contactEmail, 254) : null,
+    delivery: cleanDelivery(typeof input.delivery === 'string' ? JSON.parse(input.delivery) : input.delivery),
     phone: /^[+()\d\s.-]{6,25}$/.test(str(input.phone, 25)) ? str(input.phone, 25) : null,
     title: str(input.title, 200) || null,
     affiliation: (AFFILIATIONS as readonly string[]).includes(str(input.affiliation)) ? str(input.affiliation) : null,

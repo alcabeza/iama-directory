@@ -29,6 +29,15 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
         {peerView && c.mode !== 'public' && <span className="badge closed">{t.peersOnly}</span>}
       </div>
       {c.bio && <p className="dir-bio small">{c.bio}</p>}
+      {c.delivery && (
+        <div className="chips">
+          {c.delivery.vilt && <span className="chip mode">{t.deliveryChips.vilt}{c.delivery.viltEquip ? ` · ${t.deliveryChips.viltEquip}` : ''}</span>}
+          {c.delivery.ilt && <span className="chip mode">{t.deliveryChips.ilt}{c.delivery.iltAbroad ? ` · ${t.deliveryChips.iltAbroad}` : ''}</span>}
+          {c.delivery.hybrid && <span className="chip mode">{t.deliveryChips.hybrid}</span>}
+          {c.delivery.offHours && <span className="chip mode">{t.deliveryChips.offHours}</span>}
+          {c.delivery.weekends && <span className="chip mode">{t.deliveryChips.weekends}</span>}
+        </div>
+      )}
       {langs.length > 0 && <p className="small"><strong>{t.fields.languages} :</strong> {langs.join(', ')}</p>}
       {(c.domains?.length ?? 0) > 0 && (
         <div className="chips">{c.domains!.map((d) => <span key={d} className="chip">{d}</span>)}</div>

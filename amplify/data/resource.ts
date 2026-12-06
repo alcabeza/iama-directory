@@ -17,6 +17,7 @@ const schema = a.schema({
       openToWorkAt: a.string(),
       availability: a.string(), // open | contact | closed
       contactEmail: a.string(),
+      delivery: a.json(), // { vilt, viltEquip, ilt, iltAbroad, hybrid, offHours, weekends }
       phone: a.string(),
       title: a.string(),
       affiliation: a.string(), // independent | atp | aws

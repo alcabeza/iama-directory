@@ -17,6 +17,7 @@ export type Card = {
   mode?: Mode;
   availability?: 'open' | 'contact' | 'closed' | null;
   contactEmail?: string | null;
+  delivery?: import('./catalog').Delivery | null;
   phone?: string | null;
   title?: string | null;
   affiliation?: 'independent' | 'atp' | 'aws' | null;

@@ -114,3 +114,7 @@
 .avail-btn.on { font-weight: 700; }
 .avail-btn.on.av-open { border-color: #2f9e5a; } .avail-btn.on.av-contact { border-color: var(--orange); } .avail-btn.on.av-closed { border-color: #d64545; }
 @media (max-width: 860px) { .open-card { flex-wrap: wrap; } }
+.delivery { display: flex; flex-direction: column; gap: 6px; }
+.delivery-row { display: flex; flex-direction: column; gap: 4px; }
+.form .check.sub { margin-left: 26px; font-size: .9rem; }
+.chip.mode { border-color: var(--line); color: var(--ink); background: transparent; }
