@@ -148,3 +148,6 @@
 @media (max-width: 860px) { .me-side-cards { grid-template-columns: 1fr; } .mylink { flex-direction: column; align-items: flex-start; } }
 .dir-logo { display: block; width: 258px; margin-bottom: 14px; color: var(--heading); }
 .dir-logo svg { display: block; width: 100%; height: auto; }
+.view-switch { border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); }
+.view-switch button { color: var(--ink); background: transparent; }
+.view-switch button.on { background: var(--orange); color: #111; }
