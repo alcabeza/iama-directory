@@ -389,7 +389,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           <p className="small muted">{t.contactHelp}</p>
           <div className="photo-row">
             <Avatar name={f.displayName || '?'} photo={f.photo || null} size={56} />
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; if (file) set('photo', await toAvatar(file)); e.target.value = ''; }} />
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; try { set('photo', await toAvatar(file)); } catch { setError(t.photoBad); } }} />
             <button type="button" className="btn secondary" onClick={() => fileRef.current?.click()}>{t.photoChange}</button>
             {f.photo && <button type="button" className="btn link" onClick={() => set('photo', '')}>{t.photoRemove}</button>}
             {f.photo && (
