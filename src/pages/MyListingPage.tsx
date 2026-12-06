@@ -292,7 +292,16 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; if (file) set('photo', await toAvatar(file)); e.target.value = ''; }} />
             <button type="button" className="btn secondary" onClick={() => fileRef.current?.click()}>{t.photoChange}</button>
             {f.photo && <button type="button" className="btn link" onClick={() => set('photo', '')}>{t.photoRemove}</button>}
+            {f.photo && (
+              <label className="photo-vis">
+                <span className="small">{t.photoShownTo}</span>
+                <select value={f.visibility.photo} onChange={(e) => set('visibility', { ...f.visibility, photo: e.target.value as Vis })}>
+                  {levels.map((v) => <option key={v} value={v}>{t.photoLevels[v]}</option>)}
+                </select>
+              </label>
+            )}
           </div>
+          {f.photo && <p className="small muted">{f.mode === 'public' ? t.photoHelpPublic : t.photoHelpPeers}</p>}
 
           <fieldset className="vis">
             <legend>{t.visibilityTitle}</legend>

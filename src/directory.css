@@ -85,3 +85,5 @@
 .info-bubble p { margin: 4px 0 0; }
 .bookmarklet { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--orange); color: #111 !important; font-weight: 800; font-size: .85rem; text-decoration: none; cursor: grab; }
 .form .multi-opt.off { opacity: .4; cursor: not-allowed; }
+.photo-vis { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin-left: auto; }
+.photo-vis select { padding: 5px 8px; font-size: .85rem; }
