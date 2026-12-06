@@ -14,6 +14,8 @@ const schema = a.schema({
       displayName: a.string().required(),
       country: a.string().required(),
       title: a.string(),
+      affiliation: a.string(), // independent | atp | aws
+      atpPartners: a.string().array(),
       bio: a.string(),
       region: a.string(),
       languages: a.string().array(),

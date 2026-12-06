@@ -34,7 +34,7 @@ const fr = {
   peersOnly: 'Visible des pairs',
   // Fiche
   fields: {
-    displayName: 'Prénom et nom', title: 'Titre', bio: 'Bio', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
+    displayName: 'Prénom et nom', title: 'Titre', bio: 'Bio', affiliation: 'Statut', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
     courses: 'Cours AWS enseignés', certifications: 'Certifications AWS', linkedin: 'Profil LinkedIn', website: 'Site web', photo: 'Photo',
     badgeUrl: 'Adresse de votre profil Credly', email: 'E-mail',
   },
@@ -87,7 +87,7 @@ const fr = {
   aaiTitle: 'Importer mon rapport AAI Report',
   aaiHelpLabel: 'Comment importer le rapport AAI Report',
   aaiChoose: 'Choisir le fichier JSON',
-  aaiWhat: 'Nom, pays, cours habilités, domaines et certifications.',
+  aaiWhat: 'Nom, pays, statut et partenaire ATP, cours habilités, domaines et certifications.',
   aaiSteps: [
     'Installez l’extension Chrome « AAI Instructor Report » (une seule fois).',
     'Connectez-vous au portail des AAI (portal.aai.aws.training) et ouvrez votre tableau de bord.',
@@ -116,6 +116,9 @@ const fr = {
   certsRefresh: 'Mettre à jour depuis Credly',
   photoChange: 'Choisir une photo',
   photoRemove: 'Retirer la photo',
+  affiliations: { independent: 'Indépendant', atp: 'Authorized Training Partner', aws: 'AWS' } as Record<string, string>,
+  atpPartnersLabel: 'Partenaire(s) ATP (facultatif)',
+  atpPartnersHelp: 'Séparez plusieurs partenaires par des virgules (5 au plus).',
   photoShownTo: 'Photo visible par',
   photoLevels: { public: 'Tout le monde', peers: 'Les pairs AAI', hidden: 'Personne (initiales)' } as Record<string, string>,
   photoHelpPeers: 'Sinon, vos initiales s’affichent dans le cercle. Pour montrer la photo aux visiteurs, passez votre profil en mode Public.',
@@ -176,7 +179,7 @@ const en: Texts = {
   verifiedOn: (d: string) => `verified on ${d}`,
   peersOnly: 'Visible to peers',
   fields: {
-    displayName: 'First and last name', title: 'Headline', bio: 'Bio', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
+    displayName: 'First and last name', title: 'Headline', bio: 'Bio', affiliation: 'Status', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
     courses: 'AWS courses taught', certifications: 'AWS Certifications', linkedin: 'LinkedIn profile', website: 'Website', photo: 'Photo',
     badgeUrl: 'Address of your Credly profile', email: 'Email',
   },
@@ -227,7 +230,7 @@ const en: Texts = {
   aaiTitle: 'Import my AAI Report',
   aaiHelpLabel: 'How to import the AAI Report',
   aaiChoose: 'Choose the JSON file',
-  aaiWhat: 'Name, country, approved courses, domains and certifications.',
+  aaiWhat: 'Name, country, status and ATP partner, approved courses, domains and certifications.',
   aaiSteps: [
     'Install the “AAI Instructor Report” Chrome extension (once).',
     'Sign in to the AAI portal (portal.aai.aws.training) and open your dashboard.',
@@ -256,6 +259,9 @@ const en: Texts = {
   certsRefresh: 'Update from Credly',
   photoChange: 'Choose a photo',
   photoRemove: 'Remove photo',
+  affiliations: { independent: 'Independent', atp: 'Authorized Training Partner', aws: 'AWS' },
+  atpPartnersLabel: 'ATP partner(s) (optional)',
+  atpPartnersHelp: 'Separate several partners with commas (up to 5).',
   photoShownTo: 'Photo visible to',
   photoLevels: { public: 'Everyone', peers: 'AAI peers', hidden: 'No one (initials)' },
   photoHelpPeers: 'Otherwise your initials show in the circle. To show the photo to visitors, switch your profile to Public mode.',

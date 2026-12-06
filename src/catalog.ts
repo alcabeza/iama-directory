@@ -39,13 +39,13 @@ export const COUNTRIES = (
 ).split(' ');
 
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
-export const VIS_FIELDS = ['title', 'bio', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+export const VIS_FIELDS = ['title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
 export type VisField = (typeof VIS_FIELDS)[number];
 export type Vis = 'public' | 'peers' | 'hidden';
 export type Mode = 'peers' | 'public';
 
 export const DEFAULT_VIS: Record<VisField, Vis> = {
-  title: 'peers', bio: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
+  title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
 
@@ -64,3 +64,12 @@ export function cleanCourse(v: unknown): string | null {
   return s.length >= 3 && s.length <= 120 && /^[\p{L}\p{N} :–\-()&,.'’/+]+$/u.test(s) ? s : null;
 }
 export const MAX_COURSES = 80;
+
+// Statut de l'AAI : indépendant, salarié d'un Authorized Training Partner, ou salarié d'AWS
+export const AFFILIATIONS = ['independent', 'atp', 'aws'] as const;
+export type Affiliation = (typeof AFFILIATIONS)[number];
+export const MAX_PARTNERS = 5;
+export function cleanPartners(v: unknown): string[] {
+  const list = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [];
+  return [...new Set(list.map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 80) : '')).filter((x) => x.length >= 2))].slice(0, MAX_PARTNERS);
+}

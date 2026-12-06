@@ -17,6 +17,12 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
             {c.linkedin ? <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.displayName}</a> : c.displayName}
           </h3>
           {c.title && <span className="dir-title">{c.title}</span>}
+          {c.affiliation && (
+            <span className="small">
+              {t.affiliations[c.affiliation]}
+              {c.affiliation === 'atp' && c.atpPartners?.length ? ` : ${c.atpPartners.join(', ')}` : ''}
+            </span>
+          )}
           <span className="muted small">{place}</span>
           <span className="verified-tag" title={c.verifiedAt ? t.verifiedOn(fmtDate(c.verifiedAt, lang)) : undefined}>✓ {t.verified}</span>
         </div>

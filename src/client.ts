@@ -16,6 +16,8 @@ export type Card = {
   verifiedAt?: string | null;
   mode?: Mode;
   title?: string | null;
+  affiliation?: 'independent' | 'atp' | 'aws' | null;
+  atpPartners?: string[];
   bio?: string | null;
   region?: string | null;
   languages?: string[];

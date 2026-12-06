@@ -13,17 +13,17 @@ import { AaiReportError, parseAaiReport } from '../aaiReportImport';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  displayName: string; title: string; bio: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  displayName: '', title: '', bio: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -46,10 +46,11 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
   const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    title: f.title || null, bio: f.bio || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
+  if (c.affiliation === 'atp') c.atpPartners = f.atpPartners.split(',').map((x) => x.trim()).filter(Boolean);
   return c;
 }
 
@@ -136,6 +137,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         courses: r.courses,
         approvedCourses: r.courses,
         approvedAt: r.report.scrapedAt,
+        ...(r.providers.length && !p.affiliation ? { affiliation: 'atp' as const, atpPartners: r.providers.join(', ') } : {}),
         domains: [...new Set([...p.domains, ...r.domains])],
         certifications: credly ? p.certifications : r.certifications,
       }));
@@ -149,7 +151,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
     e.preventDefault();
     setError(''); setInfo(''); setBusy(true);
     try {
-      const r = await client.mutations.saveMyListing({ input: JSON.stringify({ ...f, uiLang: lang }) });
+      const r = await client.mutations.saveMyListing({ input: JSON.stringify({ ...f, atpPartners: f.atpPartners.split(','), uiLang: lang }) });
       if (r.errors?.length) throw new Error(r.errors[0].message);
       const out = parseJson(r.data) as { ok: boolean; reason?: string; listing?: MyListing };
       if (!out.ok) setError(t.reasons[out.reason ?? ''] ?? t.error);
@@ -259,6 +261,23 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             </label>
             <label className="grow">{t.fields.region}<input value={f.region} onChange={(e) => set('region', e.target.value)} maxLength={80} /></label>
           </div>
+          <fieldset className="multi">
+            <legend>{t.fields.affiliation}</legend>
+            <div className="multi-grid">
+              {(['independent', 'atp', 'aws'] as const).map((a) => (
+                <label key={a} className={`multi-opt ${f.affiliation === a ? 'on' : ''}`}>
+                  <input type="radio" name="affiliation" checked={f.affiliation === a} onChange={() => set('affiliation', a)} />
+                  {t.affiliations[a]}
+                </label>
+              ))}
+            </div>
+            {f.affiliation === 'atp' && (
+              <label>{t.atpPartnersLabel}
+                <input value={f.atpPartners} onChange={(e) => set('atpPartners', e.target.value)} placeholder="Global Knowledge France" maxLength={420} />
+                <span className="small muted">{t.atpPartnersHelp}</span>
+              </label>
+            )}
+          </fieldset>
           <label>{t.fields.badgeUrl} *
             <input type="url" inputMode="url" placeholder="https://www.credly.com/users/…" value={f.badgeUrl} onChange={(e) => set('badgeUrl', e.target.value)} required />
             <span className="small">{t.badgeHelp}</span>

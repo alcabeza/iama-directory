@@ -2,7 +2,7 @@
 // Le fichier est lu dans le navigateur : il n'est jamais envoyé au serveur. On n'en garde que ce qui sert
 // à la fiche (nom, pays, cours habilités, domaines, certifications) ; indicateurs, sessions et notes restent de côté.
 
-import { COUNTRIES, DOMAINS, cleanCourse, matchCertification } from './catalog';
+import { COUNTRIES, DOMAINS, cleanCourse, cleanPartners, matchCertification } from './catalog';
 
 export type AaiReportImport = {
   displayName: string;
@@ -10,6 +10,7 @@ export type AaiReportImport = {
   courses: string[];
   domains: string[];
   certifications: string[];
+  providers: string[];
   report: { approved: number; delivered: number; scrapedAt: string; champion: boolean };
 };
 
@@ -65,6 +66,7 @@ export function parseAaiReport(text: string): AaiReportImport {
     courses,
     domains: DOMAINS.filter((x) => domains.has(x)),
     certifications,
+    providers: cleanPartners(d.providers),
     report: {
       approved: approved.length,
       delivered: approved.filter((c) => Number(c.deliveries) > 0).length,

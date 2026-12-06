@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { CERTIFICATIONS, COUNTRIES, DEFAULT_VIS, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { AFFILIATIONS, CERTIFICATIONS, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -76,6 +76,7 @@ function card(l: Listing, level: 'public' | 'peers') {
   const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : vis[f] !== 'hidden');
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
   for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '') out[f] = l[f];
+  if (out.affiliation === 'atp' && l.atpPartners?.length) out.atpPartners = l.atpPartners;
   return out;
 }
 const shown = (l: Listing) => l.status === 'verified' && !l.hidden;
@@ -122,6 +123,8 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     displayName: str(input.displayName, 80),
     country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
     title: str(input.title, 200) || null,
+    affiliation: (AFFILIATIONS as readonly string[]).includes(str(input.affiliation)) ? str(input.affiliation) : null,
+    atpPartners: str(input.affiliation) === 'atp' ? cleanPartners(input.atpPartners) : [],
     bio: str(input.bio, 1500) || null,
     region: str(input.region, 80) || null,
     languages: pick(input.languages, LANGUAGES),
