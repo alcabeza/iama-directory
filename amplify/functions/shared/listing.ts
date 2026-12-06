@@ -121,6 +121,8 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
   return {
     displayName: str(input.displayName, 80),
     country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
+    title: str(input.title, 120) || null,
+    bio: str(input.bio, 1500) || null,
     region: str(input.region, 80) || null,
     languages: pick(input.languages, LANGUAGES),
     domains: pick(input.domains, DOMAINS),

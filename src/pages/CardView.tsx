@@ -16,11 +16,13 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
           <h3>
             {c.linkedin ? <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.displayName}</a> : c.displayName}
           </h3>
+          {c.title && <span className="dir-title">{c.title}</span>}
           <span className="muted small">{place}</span>
           <span className="verified-tag" title={c.verifiedAt ? t.verifiedOn(fmtDate(c.verifiedAt, lang)) : undefined}>✓ {t.verified}</span>
         </div>
         {peerView && c.mode !== 'public' && <span className="badge closed">{t.peersOnly}</span>}
       </div>
+      {c.bio && <p className="dir-bio small">{c.bio}</p>}
       {langs.length > 0 && <p className="small"><strong>{t.fields.languages} :</strong> {langs.join(', ')}</p>}
       {(c.domains?.length ?? 0) > 0 && (
         <div className="chips">{c.domains!.map((d) => <span key={d} className="chip">{d}</span>)}</div>

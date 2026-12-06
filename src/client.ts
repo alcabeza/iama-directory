@@ -15,6 +15,8 @@ export type Card = {
   country: string;
   verifiedAt?: string | null;
   mode?: Mode;
+  title?: string | null;
+  bio?: string | null;
   region?: string | null;
   languages?: string[];
   domains?: string[];

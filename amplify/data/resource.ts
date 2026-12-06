@@ -13,6 +13,8 @@ const schema = a.schema({
       email: a.string(), // adresse de connexion, jamais affichée
       displayName: a.string().required(),
       country: a.string().required(),
+      title: a.string(),
+      bio: a.string(),
       region: a.string(),
       languages: a.string().array(),
       domains: a.string().array(),

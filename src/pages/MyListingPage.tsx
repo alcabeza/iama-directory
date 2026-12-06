@@ -11,17 +11,17 @@ import { CardView } from './CardView';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  displayName: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  displayName: string; title: string; bio: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  displayName: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  displayName: '', title: '', bio: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  displayName: l.displayName ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -44,7 +44,7 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
   const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    title: f.title || null, bio: f.bio || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
@@ -168,6 +168,12 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         <form className="form card" onSubmit={save}>
           {prefill && <button type="button" className="btn link" onClick={() => setF((p) => applyPrefill({ ...p, displayName: '', linkedin: '', photo: '', certifications: [] }, prefill))}>{t.prefill}</button>}
           <label>{t.fields.displayName} *<input value={f.displayName} onChange={(e) => set('displayName', e.target.value)} required maxLength={80} /></label>
+          <p className="small muted">{t.linkedinPasteHelp}</p>
+          <label>{t.fields.title}<input value={f.title} onChange={(e) => set('title', e.target.value)} maxLength={120} placeholder={t.titlePlaceholder} /></label>
+          <label>{t.fields.bio}
+            <textarea rows={6} value={f.bio} onChange={(e) => set('bio', e.target.value)} maxLength={1500} />
+            <span className="small muted">{f.bio.length} / 1500</span>
+          </label>
           <div className="form inline tight">
             <label>{t.fields.country} *
               <select value={f.country} onChange={(e) => set('country', e.target.value)}>

@@ -34,7 +34,7 @@ const fr = {
   peersOnly: 'Visible des pairs',
   // Fiche
   fields: {
-    displayName: 'Prénom et nom', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
+    displayName: 'Prénom et nom', title: 'Titre', bio: 'Bio', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
     courses: 'Cours AWS enseignés', certifications: 'Certifications AWS', linkedin: 'Profil LinkedIn', website: 'Site web', photo: 'Photo',
     badgeUrl: 'Adresse de votre profil Credly', email: 'E-mail',
   },
@@ -81,6 +81,8 @@ const fr = {
   alwaysShown: 'Nom et pays : toujours visibles des pairs, et du public en mode public.',
   noindex: 'Demander aux moteurs de recherche de ne pas indexer ma fiche',
   prefill: 'Reprendre mon profil iama.fr',
+  linkedinPasteHelp: 'Titre et bio : collez le titre et la section « Infos » de votre profil LinkedIn, puis ajustez si besoin.',
+  titlePlaceholder: 'AWS Authorized Instructor Champion',
   certsFromCredly: (d: string) => `Certifications AWS actives lues sur votre profil Credly${d ? ` le ${d}` : ''}, mises à jour chaque mois.`,
   certsRefresh: 'Mettre à jour depuis Credly',
   photoChange: 'Choisir une photo',
@@ -141,7 +143,7 @@ const en: Texts = {
   verifiedOn: (d: string) => `verified on ${d}`,
   peersOnly: 'Visible to peers',
   fields: {
-    displayName: 'First and last name', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
+    displayName: 'First and last name', title: 'Headline', bio: 'Bio', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
     courses: 'AWS courses taught', certifications: 'AWS Certifications', linkedin: 'LinkedIn profile', website: 'Website', photo: 'Photo',
     badgeUrl: 'Address of your Credly profile', email: 'Email',
   },
@@ -186,6 +188,8 @@ const en: Texts = {
   alwaysShown: 'Name and country: always visible to peers, and to the public in public mode.',
   noindex: 'Ask search engines not to index my listing',
   prefill: 'Use my iama.fr profile',
+  linkedinPasteHelp: 'Headline and bio: paste the headline and the “About” section of your LinkedIn profile, then adjust as needed.',
+  titlePlaceholder: 'AWS Authorized Instructor Champion',
   certsFromCredly: (d: string) => `Active AWS Certifications read from your Credly profile${d ? ` on ${d}` : ''}, updated every month.`,
   certsRefresh: 'Update from Credly',
   photoChange: 'Choose a photo',

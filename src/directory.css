@@ -70,3 +70,7 @@
   .brand .logo { font-size: 1.05rem; }
   .appbar-right { gap: 8px; white-space: nowrap; }
 }
+
+.dir-title { font-size: .85rem; font-weight: 600; color: var(--ink); }
+.dir-bio { color: var(--ink); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.form textarea { background: var(--field); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: 9px 10px; font: inherit; resize: vertical; }

@@ -39,12 +39,12 @@ export const COUNTRIES = (
 ).split(' ');
 
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
-export const VIS_FIELDS = ['region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+export const VIS_FIELDS = ['title', 'bio', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
 export type VisField = (typeof VIS_FIELDS)[number];
 export type Vis = 'public' | 'peers' | 'hidden';
 export type Mode = 'peers' | 'public';
 
 export const DEFAULT_VIS: Record<VisField, Vis> = {
-  region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
+  title: 'peers', bio: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
