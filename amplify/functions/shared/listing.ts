@@ -145,6 +145,8 @@ function applyCheck(l: Listing, c: BadgeCheck) {
   if (c.badgeName) l.badgeName = c.badgeName;
   l.badgeExpires = c.expires ?? null;
   if (c.status === 'verified') l.verifiedAt = now;
+  // Certifications lues sur le profil Credly : elles remplacent la saisie manuelle
+  if (c.certifications) { l.certifications = c.certifications; l.certsSource = 'credly'; l.certsReadAt = now; }
 }
 
 async function badgeTaken(badgeId: string | undefined, exceptId?: string) {
@@ -169,18 +171,24 @@ export async function saveMyListing(who: Who, raw: unknown) {
     if (c.status === 'failed' || c.status === 'expired') return { ok: false, reason: c.note };
     if (await badgeTaken(c.badgeId, l.id)) return { ok: false, reason: 'taken' };
     applyCheck(l, c);
+  } else if (prev?.certsSource === 'credly') {
+    l.certifications = prev.certifications;
   }
+  if (!profileOrBadgeIsProfile(badgeUrl)) l.certsSource = null;
   await put(l);
   await setAai(who.username, l.status === 'verified');
   return { ok: true, listing: mine(l) };
 }
+
+const profileOrBadgeIsProfile = (u: string) => /credly\.com\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?users\//i.test(u);
 
 export async function recheckMyBadge(who: Who) {
   if (!who.sub || !who.username) throw new Error('Non connecté');
   const l = await byOwner(who.sub);
   if (!l) throw new Error('none');
   const c = await checkBadge(l.badgeUrl, l.displayName, l.email ?? '');
-  applyCheck(l, c);
+  // Page Credly momentanément illisible : une fiche vérifiée garde son statut
+  if (!(c.note === 'unreadable' && l.status === 'verified')) applyCheck(l, c);
   await put(l);
   await setAai(who.username, l.status === 'verified');
   return { ok: true, listing: mine(l) };

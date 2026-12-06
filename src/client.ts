@@ -35,6 +35,8 @@ export type MyListing = Card & {
   noindex?: boolean;
   visibility: Record<VisField, Vis>;
   hiddenByAdmin?: boolean;
+  certsSource?: 'credly' | null;
+  certsReadAt?: string | null;
 };
 
 export async function groups(force = false): Promise<string[]> {

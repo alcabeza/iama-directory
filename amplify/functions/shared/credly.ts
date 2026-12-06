@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { CERTIFICATIONS } from '../../../src/catalog';
 
 // Vérification d'un badge Credly à partir de son URL publique.
 // 1. Page JSON publique du badge (nom du badge, titulaire, expiration, état).
@@ -13,6 +14,7 @@ export type BadgeCheck = {
   badgeName?: string;
   expires?: string | null;
   holder?: string;
+  certifications?: string[]; // certifications AWS actives lues sur le profil Credly
 };
 
 const UA = { 'User-Agent': 'iama-directory/1.0 (+https://directory.iama.fr)', Accept: 'application/json' };
@@ -64,6 +66,22 @@ export function profileFrom(url: string): string | null {
   return m ? m[1] : null;
 }
 
+// « AWS Certified Solutions Architect – Professional » → « Solutions Architect – Professional » ; ancien nom SysOps → CloudOps
+const certKey = (s: string) => s.replace(/^AWS Certified\s+/i, '').replace(/\s+[-–—]\s+/g, ' – ').replace(/\s+/g, ' ').trim().toLowerCase();
+const CERT_ALIASES: Record<string, string> = { 'sysops administrator – associate': 'CloudOps Engineer – Associate' };
+function activeCertifications(badges: any[]): string[] {
+  const out = new Set<string>();
+  for (const b of badges) {
+    const name = String(b.badge_template?.name ?? '');
+    if (!/^AWS Certified\b/i.test(name) || b.state === 'revoked' || b.state === 'rejected' || b.revoked_at) continue;
+    if (b.expires_at_date && Date.parse(b.expires_at_date) < Date.now()) continue;
+    const k = certKey(name);
+    const match = CERTIFICATIONS.find((c) => certKey(c) === k) ?? CERT_ALIASES[k];
+    if (match) out.add(match);
+  }
+  return CERTIFICATIONS.filter((c) => out.has(c));
+}
+
 /** Profil Credly public : on y cherche le badge AWS Authorized Instructor le plus récent, non révoqué. */
 async function checkProfile(slug: string, displayName: string): Promise<BadgeCheck> {
   const badges: any[] = [];
@@ -79,7 +97,7 @@ async function checkProfile(slug: string, displayName: string): Promise<BadgeChe
     .sort((a, b) => String(b.expires_at_date ?? '9999').localeCompare(String(a.expires_at_date ?? '9999')));
   if (!aai.length) return { status: 'failed', note: 'notAai' };
   const b = aai[0];
-  const base = { badgeId: b.id as string, badgeName: b.badge_template?.name as string, expires: (b.expires_at_date ?? null) as string | null, holder: b.issued_to as string };
+  const base = { badgeId: b.id as string, badgeName: b.badge_template?.name as string, expires: (b.expires_at_date ?? null) as string | null, holder: b.issued_to as string, certifications: activeCertifications(badges) };
   if (base.expires && Date.parse(base.expires) < Date.now()) return { ...base, status: 'expired', note: 'expired' };
   if (base.holder && sameName(base.holder, displayName)) return { ...base, status: 'verified', note: 'ok' };
   return { ...base, status: 'review', note: 'nameMismatch' };

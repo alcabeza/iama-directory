@@ -127,7 +127,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
       const r = await client.mutations.recheckMyBadge({});
       if (r.errors?.length) throw new Error(r.errors[0].message);
       const out = parseJson(r.data) as { listing: MyListing };
-      setListing(out.listing); onGroups();
+      setListing(out.listing); setF((p) => ({ ...p, certifications: out.listing.certifications ?? p.certifications })); onGroups();
     } catch (err) { setError(errText(err) || t.error); } finally { setBusy(false); }
   }
 
@@ -183,7 +183,16 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />
           <Multi label={t.fields.domains} options={DOMAINS} value={f.domains} onChange={(v) => set('domains', v)} />
           <Multi label={t.fields.courses} options={COURSES} value={f.courses} onChange={(v) => set('courses', v)} />
-          <Multi label={t.fields.certifications} options={CERTIFICATIONS} value={f.certifications} onChange={(v) => set('certifications', v)} />
+          {listing?.certsSource === 'credly' ? (
+            <fieldset className="multi">
+              <legend>{t.fields.certifications}</legend>
+              <div className="chips">{f.certifications.length ? f.certifications.map((c) => <span key={c} className="chip">{c}</span>) : <span className="muted small">—</span>}</div>
+              <p className="small muted">{t.certsFromCredly(fmtDate(listing.certsReadAt, lang))}</p>
+              <button type="button" className="btn link" onClick={recheck} disabled={busy}>{t.certsRefresh}</button>
+            </fieldset>
+          ) : (
+            <Multi label={t.fields.certifications} options={CERTIFICATIONS} value={f.certifications} onChange={(v) => set('certifications', v)} />
+          )}
           <label>{t.fields.linkedin}<input type="url" placeholder="https://www.linkedin.com/in/…" value={f.linkedin} onChange={(e) => set('linkedin', e.target.value)} /></label>
           <label>{t.fields.website}<input type="url" placeholder="https://…" value={f.website} onChange={(e) => set('website', e.target.value)} /></label>
           <div className="photo-row">
