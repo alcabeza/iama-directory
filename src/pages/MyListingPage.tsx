@@ -7,6 +7,7 @@ import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
 import { Avatar } from '../TrainerCard';
 import { CardView } from './CardView';
+import { BOOKMARKLET, takeLinkedInImport, type LinkedInImport } from '../linkedinImport';
 
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
@@ -75,6 +76,11 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const bmRef = useRef<HTMLAnchorElement>(null);
+  const [imported, setImported] = useState<LinkedInImport | null>(null);
+  const [help, setHelp] = useState(false);
+  // Le lien du favori est posé hors de React (React refuse les adresses javascript: dans href)
+  useEffect(() => { bmRef.current?.setAttribute('href', BOOKMARKLET); });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -86,6 +92,12 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
       setPrefill(d.prefill);
       if (d.listing) setF(fromListing(d.listing));
       else if (d.prefill) setF((p) => applyPrefill(p, d.prefill));
+      // Données apportées par le favori LinkedIn : préremplies, à vérifier avant d'enregistrer
+      const li = takeLinkedInImport();
+      if (li) {
+        setImported(li);
+        setF((p) => ({ ...p, title: li.title || p.title, bio: li.bio || p.bio, linkedin: li.linkedin || p.linkedin }));
+      }
     })().catch((e) => { setListing(null); setError(errText(e) || t.error); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -168,8 +180,27 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         <form className="form card" onSubmit={save}>
           {prefill && <button type="button" className="btn link" onClick={() => setF((p) => applyPrefill({ ...p, displayName: '', linkedin: '', photo: '', certifications: [] }, prefill))}>{t.prefill}</button>}
           <label>{t.fields.displayName} *<input value={f.displayName} onChange={(e) => set('displayName', e.target.value)} required maxLength={80} /></label>
+          <div className="li-import">
+            <div className="li-import-row">
+              <strong>{t.liTitle}</strong>
+              <button type="button" className="info-btn" aria-expanded={help} aria-controls="li-help" aria-label={t.liHelpLabel} onClick={() => setHelp((v) => !v)}>?</button>
+            </div>
+            {help && (
+              <div id="li-help" className="info-bubble" role="note">
+                <ol>{t.liSteps.map((s) => <li key={s}>{s}</li>)}</ol>
+                <p className="small muted">{t.liPrivacy}</p>
+                <p className="small muted">{t.liFallback}</p>
+              </div>
+            )}
+            <div className="li-import-row">
+              <a ref={bmRef} className="bookmarklet" draggable onClick={(e) => { e.preventDefault(); setHelp(true); }} title={t.liDrag}>iama ← LinkedIn</a>
+              <span className="small muted">{t.liDrag}</span>
+            </div>
+            {imported && <p className="ok-msg" role="status">{t.liDone}</p>}
+            {imported && !imported.bio && !imported.title && <p className="error small">{t.liEmpty}</p>}
+          </div>
           <p className="small muted">{t.linkedinPasteHelp}</p>
-          <label>{t.fields.title}<input value={f.title} onChange={(e) => set('title', e.target.value)} maxLength={120} placeholder={t.titlePlaceholder} /></label>
+          <label>{t.fields.title}<input value={f.title} onChange={(e) => set('title', e.target.value)} maxLength={200} placeholder={t.titlePlaceholder} /></label>
           <label>{t.fields.bio}
             <textarea rows={6} value={f.bio} onChange={(e) => set('bio', e.target.value)} maxLength={1500} />
             <span className="small muted">{f.bio.length} / 1500</span>

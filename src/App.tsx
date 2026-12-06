@@ -57,7 +57,7 @@ export default function App() {
 
   if (session === undefined) return null;
 
-  const route = hash.replace(/^#/, '') || '/';
+  const route = hash.replace(/^#/, '').split('?')[0] || '/';
   const needsAuth = route === '/login' || route === '/me' || route === '/admin';
 
   // Connexion : module commun d'iama.fr ; une fois connecté, retour vers la page demandée

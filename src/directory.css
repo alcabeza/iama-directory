@@ -74,3 +74,13 @@
 .dir-title { font-size: .85rem; font-weight: 600; color: var(--ink); }
 .dir-bio { color: var(--ink); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .form textarea { background: var(--field); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: 9px 10px; font: inherit; resize: vertical; }
+
+.li-import { border: 1px dashed var(--field-line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.li-import-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.info-btn { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--field-line); background: var(--field); color: var(--ink); font-weight: 800; font-size: .8rem; cursor: pointer; line-height: 1; padding: 0; }
+.info-btn[aria-expanded='true'] { border-color: var(--orange); color: var(--orange); }
+.info-bubble { position: relative; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: .88rem; color: var(--ink); }
+.info-bubble::before { content: ''; position: absolute; top: -7px; left: 150px; width: 12px; height: 12px; background: var(--soft); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+.info-bubble ol { margin: 0 0 6px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.info-bubble p { margin: 4px 0 0; }
+.bookmarklet { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--orange); color: #111 !important; font-weight: 800; font-size: .85rem; text-decoration: none; cursor: grab; }
