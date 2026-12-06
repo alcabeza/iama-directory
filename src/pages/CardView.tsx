@@ -1,4 +1,4 @@
-import { Avatar } from '../TrainerCard';
+import { OpenAvatar } from '../OpenAvatar';
 import { LANGUAGE_NAMES } from '../catalog';
 import type { Card } from '../client';
 import type { Lang } from '../i18n';
@@ -11,7 +11,7 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
   return (
     <article className="dir-card">
       <div className="dir-card-head">
-        <Avatar name={c.displayName} photo={c.photo} size={56} />
+        <OpenAvatar name={c.displayName} photo={c.photo} size={56} open={c.openToWork} label={t.openRing} />
         <div className="dir-card-id">
           <h3>
             {c.linkedin ? <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.displayName}</a> : c.displayName}

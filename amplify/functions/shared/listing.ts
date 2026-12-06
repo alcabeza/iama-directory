@@ -75,7 +75,7 @@ function card(l: Listing, level: 'public' | 'peers') {
   const vis = visOf(l);
   const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : vis[f] !== 'hidden');
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
-  for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '') out[f] = l[f];
+  for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
   if (out.affiliation === 'atp' && l.atpPartners?.length) out.atpPartners = l.atpPartners;
   return out;
 }
@@ -122,6 +122,8 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
   return {
     displayName: str(input.displayName, 80),
     country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
+    openToWork: input.openToWork === true,
+    openToWorkAt: input.openToWork === true ? (prev?.openToWork ? prev.openToWorkAt : new Date().toISOString()) : null,
     title: str(input.title, 200) || null,
     affiliation: (AFFILIATIONS as readonly string[]).includes(str(input.affiliation)) ? str(input.affiliation) : null,
     atpPartners: str(input.affiliation) === 'atp' ? cleanPartners(input.atpPartners) : [],
@@ -202,6 +204,16 @@ export async function recheckMyBadge(who: Who) {
   if (!(c.note === 'unreadable' && l.status === 'verified')) applyCheck(l, c);
   await put(l);
   await setAai(who.username, l.status === 'verified');
+  return { ok: true, listing: mine(l) };
+}
+
+export async function setOpenToWork(who: Who, open: boolean) {
+  if (!who.sub) throw new Error('Non connecté');
+  const l = await byOwner(who.sub);
+  if (!l) throw new Error('none');
+  l.openToWork = open === true;
+  l.openToWorkAt = l.openToWork ? (l.openToWorkAt ?? new Date().toISOString()) : null;
+  await put(l);
   return { ok: true, listing: mine(l) };
 }
 

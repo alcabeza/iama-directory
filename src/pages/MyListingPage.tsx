@@ -6,6 +6,7 @@ import {
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
 import { Avatar } from '../TrainerCard';
+import { OpenAvatar } from '../OpenAvatar';
 import { CardView } from './CardView';
 import { BOOKMARKLET, takeLinkedInImport, type LinkedInImport } from '../linkedinImport';
 import { AaiReportError, parseAaiReport } from '../aaiReportImport';
@@ -13,17 +14,17 @@ import { AaiReportError, parseAaiReport } from '../aaiReportImport';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  openToWork: boolean; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  openToWork: false, displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  openToWork: !!l.openToWork, displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -46,7 +47,7 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
   const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    openToWork: f.openToWork, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
@@ -162,6 +163,20 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
     } finally { setBusy(false); }
   }
 
+  // Bascule immédiate, sans toucher au reste du formulaire
+  async function toggleOpen(open: boolean) {
+    setError(''); setBusy(true);
+    try {
+      if (listing) {
+        const r = await client.mutations.setOpenToWork({ open });
+        if (r.errors?.length) throw new Error(r.errors[0].message);
+        const out = parseJson(r.data) as { listing: MyListing };
+        setListing(out.listing);
+      }
+      set('openToWork', open);
+    } catch (err) { setError(errText(err) || t.error); } finally { setBusy(false); }
+  }
+
   async function recheck() {
     setError(''); setInfo(''); setBusy(true);
     try {
@@ -204,6 +219,18 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           {listing.status !== 'verified' && <button className="btn secondary" onClick={recheck} disabled={busy}>{t.recheck}</button>}
         </div>
       )}
+
+      <div className="card open-card">
+        <OpenAvatar name={f.displayName || '?'} photo={f.photo && f.visibility.photo !== 'hidden' ? f.photo : null} size={48} open={f.openToWork} label={t.openRing} />
+        <div className="open-text">
+          <strong>{t.openTitle}</strong>
+          <span className="small muted">{f.openToWork ? t.openOnText : t.openOffText}</span>
+        </div>
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={f.openToWork} disabled={busy} onChange={(e) => toggleOpen(e.target.checked)} aria-label={t.openTitle} />
+          <span />
+        </label>
+      </div>
 
       <div className="me-grid">
         <form className="form card" onSubmit={save}>

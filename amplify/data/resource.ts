@@ -13,6 +13,8 @@ const schema = a.schema({
       email: a.string(), // adresse de connexion, jamais affichée
       displayName: a.string().required(),
       country: a.string().required(),
+      openToWork: a.boolean(), // ouvert aux missions de formation
+      openToWorkAt: a.string(),
       title: a.string(),
       affiliation: a.string(), // independent | atp | aws
       atpPartners: a.string().array(),
@@ -64,6 +66,12 @@ const schema = a.schema({
   recheckMyBadge: a
     .mutation()
     .arguments({ badgeUrl: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(api)),
+  setOpenToWork: a
+    .mutation()
+    .arguments({ open: a.boolean().required() })
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(api)),

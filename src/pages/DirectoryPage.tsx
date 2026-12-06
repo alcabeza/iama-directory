@@ -18,6 +18,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
   const [language, setLanguage] = useState('');
   const [domain, setDomain] = useState('');
   const [course, setCourse] = useState('');
+  const [onlyOpen, setOnlyOpen] = useState(false);
 
   useEffect(() => {
     setCards(null);
@@ -38,8 +39,9 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
     (!country || c.country === country) &&
     (!language || c.languages?.includes(language)) &&
     (!domain || c.domains?.includes(domain)) &&
-    (!course || c.courses?.includes(course)));
-  const filtered = !!(q || country || language || domain || course);
+    (!course || c.courses?.includes(course)) &&
+    (!onlyOpen || !!c.openToWork));
+  const filtered = !!(q || country || language || domain || course || onlyOpen);
 
   return (
     <main className="page">
@@ -75,7 +77,8 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
           <option value="">{t.allCourses}</option>
           {courses.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
-        {filtered && <button className="btn link" onClick={() => { setQ(''); setCountry(''); setLanguage(''); setDomain(''); setCourse(''); }}>{t.reset}</button>}
+        <label className="open-filter"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> {t.onlyOpen}{list.some((c) => c.openToWork) ? ` (${list.filter((c) => c.openToWork).length})` : ''}</label>
+        {filtered && <button className="btn link" onClick={() => { setQ(''); setCountry(''); setLanguage(''); setDomain(''); setCourse(''); setOnlyOpen(false); }}>{t.reset}</button>}
       </div>
 
       {error && <p className="error">{error}</p>}
