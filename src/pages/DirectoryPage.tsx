@@ -6,6 +6,8 @@ import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
 import { CardView } from './CardView';
 import { MapView } from './MapView';
+// Logo en SVG intégré : le texte suit la couleur du thème (clair ou sombre)
+import logoSvg from '../../public/directory-logo.svg?raw';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -50,6 +52,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
   return (
     <main className="page">
       <section className="home-hero dir-hero">
+        <span className="dir-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
         <span className="home-eyebrow">{t.eyebrow}</span>
         <h1 className="title">{t.heroTitle}</h1>
         <p className="home-lead">{t.heroLead}</p>

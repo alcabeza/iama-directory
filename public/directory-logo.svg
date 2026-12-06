@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 120" role="img" aria-label="iama Directory">
+  <g>
+    <rect width="120" height="120" rx="28" fill="#0b1120"/>
+    <rect x="22" y="24" width="62" height="78" rx="12" fill="#1a2438" stroke="#33405a" stroke-width="2" transform="rotate(-12 53 63)"/>
+    <rect x="36" y="20" width="62" height="82" rx="12" fill="#f28c28" transform="rotate(7 67 61)"/>
+    <g transform="translate(67 61) rotate(7)">
+      <circle cx="0" cy="-12" r="13" fill="#0b1120" stroke="#2f9e5a" stroke-width="4"/>
+      <circle cx="0" cy="-14.5" r="5" fill="#f28c28"/>
+      <path d="M-8.5 -2 a8.5 7 0 0 1 17 0" fill="#f28c28"/>
+      <rect x="-17" y="9" width="34" height="5" rx="2.5" fill="#0b1120"/>
+      <rect x="-12" y="19" width="24" height="4" rx="2" fill="#0b1120" opacity=".55"/>
+      <rect x="-12" y="27" width="24" height="4" rx="2" fill="#0b1120" opacity=".55"/>
+    </g>
+    <circle cx="99" cy="24" r="9" fill="#ffffff"/>
+    <path d="M94.5 24.2 l3.2 3.2 l6 -6.4" fill="none" stroke="#0b1120" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="144" y="62" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="50" font-weight="800" fill="currentColor">Directory<tspan fill="#f28c28">.</tspan></text>
+  <text x="147" y="97" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="1" fill="currentColor" opacity=".75">IA<tspan fill="#f28c28">MA</tspan>.</text>
+</svg>
