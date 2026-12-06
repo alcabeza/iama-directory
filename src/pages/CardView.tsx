@@ -1,5 +1,5 @@
 import { OpenAvatar } from '../OpenAvatar';
-import { LANGUAGE_NAMES, MODES, MODE_OPTIONS } from '../catalog';
+import { LANGUAGE_NAMES, MODES, MODE_OPTIONS, upcoming } from '../catalog';
 import type { Card } from '../client';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -24,11 +24,14 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
             </span>
           )}
           <span className="muted small">{place}</span>
-          <span className="verified-tag" title={c.verifiedAt ? t.verifiedOn(fmtDate(c.verifiedAt, lang)) : undefined}>✓ {t.verified}</span>
+          <span className="verified-tag" title={c.verifiedAt ? t.verifiedOn(fmtDate(c.verifiedAt, lang)) : undefined}>✓ {t.verified}{c.tier === 'champion' ? ` · ${t.champion}` : ''}</span>
         </div>
         {peerView && c.mode !== 'public' && <span className="badge closed">{t.peersOnly}</span>}
       </div>
       {c.bio && <p className="dir-bio small">{c.bio}</p>}
+      {upcoming(c.unavailable).length > 0 && (
+        <p className="small unavail">{t.unavailableShort}{' '}{upcoming(c.unavailable).map((p) => fmtPeriod(p, lang) + (p.note ? ` (${p.note})` : '')).join(' ; ')}</p>
+      )}
       {c.delivery && (
         <div className="chips">
           {MODES.filter((m) => c.delivery![m]).map((m) => (
@@ -61,9 +64,27 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
           {c.phone && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`}>{c.phone}</a>}
         </p>
       )}
+      {(c.specialties?.length ?? 0) > 0 && (
+        <div className="spec-row" aria-label={t.specialties}>
+          {c.specialties!.slice(0, 10).map((b) => b.image
+            ? <img key={b.name} src={b.image} alt={b.name} title={b.name} width={34} height={34} loading="lazy" />
+            : <span key={b.name} className="chip">{b.name}</span>)}
+          {c.specialties!.length > 10 && <span className="small muted">+{c.specialties!.length - 10}</span>}
+          {(c.knowledgeCount ?? 0) > 0 && <span className="small muted">{t.knowledge(c.knowledgeCount!)}</span>}
+        </div>
+      )}
       {c.website && (
         <p className="small"><a href={c.website} target="_blank" rel="noopener noreferrer">{c.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></p>
       )}
+      <div className="dir-card-foot small muted">
+        {c.editedAt && <span>{t.updatedOn(fmtDate(c.editedAt, lang))}</span>}
+        {c.slug && c.id !== 'preview' && <a href={`#/aai/${c.slug}`}>{t.openListing}</a>}
+      </div>
     </article>
   );
+}
+
+function fmtPeriod(p: { from: string; to: string }, lang: Lang) {
+  const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return p.from === p.to ? f(p.from) : `${f(p.from)} → ${f(p.to)}`;
 }

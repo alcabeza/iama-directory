@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Delivery, type DeliveryKey, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
+  type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -10,21 +10,23 @@ import { OpenAvatar } from '../OpenAvatar';
 import { CardView } from './CardView';
 import { BOOKMARKLET, takeLinkedInImport, type LinkedInImport } from '../linkedinImport';
 import { AaiReportError, parseAaiReport } from '../aaiReportImport';
+import { MyLink } from './MyLink';
+import { Completeness } from './Completeness';
 
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; delivery: Delivery; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  availability: 'contact', contactEmail: '', phone: '', delivery: {}, displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  availability: 'contact', contactEmail: '', phone: '', delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', delivery: l.delivery ?? {}, displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -51,6 +53,7 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
+  if (open('availability') && f.unavailable.length) c.unavailable = f.unavailable;
   if (c.affiliation === 'atp') c.atpPartners = f.atpPartners.split(',').map((x) => x.trim()).filter(Boolean);
   return c;
 }
@@ -89,6 +92,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
   // Le lien du favori est posé hors de React (React refuse les adresses javascript: dans href)
   useEffect(() => { bmRef.current?.setAttribute('href', BOOKMARKLET); });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
+  const setPeriod = (i: number, p: Period) => setF((x) => ({ ...x, unavailable: x.unavailable.map((q, j) => (j === i ? p : q)) }));
   const setDelivery = (k: DeliveryKey, on: boolean) => setF((p) => {
     const d: Delivery = { ...p.delivery, [k]: on };
     if (!on) delete d[k];
@@ -238,6 +242,31 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             </button>
           ))}
         </div>
+      </div>
+
+      {(f.availability === 'open' || f.availability === 'contact') && (
+        <div className="card periods">
+          <strong>{t.periodsTitle}</strong>
+          <span className="small muted">{t.periodsHelp}</span>
+          {f.unavailable.map((p, i) => (
+            <div key={i} className="period-row">
+              <input type="date" aria-label={t.periodFrom} value={p.from} onChange={(e) => setPeriod(i, { ...p, from: e.target.value })} />
+              <span aria-hidden="true">→</span>
+              <input type="date" aria-label={t.periodTo} value={p.to} min={p.from} onChange={(e) => setPeriod(i, { ...p, to: e.target.value })} />
+              <input type="text" placeholder={t.periodNote} maxLength={60} value={p.note ?? ''} onChange={(e) => setPeriod(i, { ...p, note: e.target.value })} />
+              <button type="button" className="btn link" onClick={() => set('unavailable', f.unavailable.filter((_, j) => j !== i))}>{t.periodRemove}</button>
+            </div>
+          ))}
+          {f.unavailable.length < MAX_PERIODS && (
+            <button type="button" className="btn secondary" onClick={() => { const d = new Date().toISOString().slice(0, 10); set('unavailable', [...f.unavailable, { from: d, to: d }]); }}>{t.periodAdd}</button>
+          )}
+          {listing && JSON.stringify(f.unavailable) !== JSON.stringify(listing.unavailable ?? []) && <span className="small muted">{t.periodsSaveHint}</span>}
+        </div>
+      )}
+
+      <div className="me-side-cards">
+        {listing?.slug && <MyLink slug={listing.slug} mode={listing.mode === 'public' ? 'public' : 'peers'} t={t} />}
+        <Completeness f={f} t={t} />
       </div>
 
       <div className="me-grid">
@@ -407,9 +436,9 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         <aside className="me-preview">
           <h2 className="section">{t.preview}</h2>
           <h3 className="small muted">{t.previewPeers}</h3>
-          <CardView c={previewCard(f, 'peers')} t={t} lang={lang} peerView />
+          <CardView c={{ ...previewCard(f, 'peers'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications !== 'hidden' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
           <h3 className="small muted">{t.previewPublic}</h3>
-          {f.mode === 'public' ? <CardView c={previewCard(f, 'public')} t={t} lang={lang} /> : <p className="muted small">{t.previewNone}</p>}
+          {f.mode === 'public' ? <CardView c={{ ...previewCard(f, 'public'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications === 'public' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} /> : <p className="muted small">{t.previewNone}</p>}
           {listing && (
             <div className="card danger">
               <h3>{t.deleteTitle}</h3>

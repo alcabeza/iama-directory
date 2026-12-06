@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -78,6 +78,12 @@ function card(l: Listing, level: 'public' | 'peers') {
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
   for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
   if (out.affiliation === 'atp' && l.atpPartners?.length) out.atpPartners = l.atpPartners;
+  out.slug = l.slug;
+  out.editedAt = l.editedAt ?? l.updatedAt;
+  out.tier = /champion/i.test(l.badgeName ?? '') ? 'champion' : null;
+  // Badges vérifiés sur Credly : visibles comme les certifications ; périodes : comme la disponibilité
+  if (open('certifications') && l.specialties?.length) { out.specialties = l.specialties; out.knowledgeCount = l.knowledgeCount ?? 0; }
+  if (open('availability')) { const u = upcoming(l.unavailable); if (u.length) out.unavailable = u; }
   // « Ne pas contacter » : aucune coordonnée n'est envoyée
   if (l.availability === 'closed') { delete out.contactEmail; delete out.phone; }
   return out;
@@ -89,6 +95,21 @@ export async function publicDirectory() {
 }
 export async function peerDirectory() {
   return (await scanAll()).filter(shown).map((l) => card(l, 'peers'));
+}
+
+export async function listingBySlug(slug: string, level: 'public' | 'peers') {
+  const l = (await scanAll()).find((x) => x.slug === slug);
+  if (!l || !shown(l)) return null;
+  if (level === 'public' && l.mode !== 'public') return { peersOnly: true };
+  return card(l, level);
+}
+
+async function uniqueSlug(name: string, selfId: string) {
+  const base = slugify(name);
+  const taken = new Set((await scanAll()).filter((x) => x.id !== selfId).map((x) => x.slug));
+  let s = base, i = 2;
+  while (taken.has(s)) s = `${base}-${i++}`;
+  return s;
 }
 
 // ---- Fiche de l'utilisateur connecté ----
@@ -128,6 +149,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
     availability: availabilityOf(input.availability) ?? availabilityOf(prev?.availability) ?? 'contact',
     contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(input.contactEmail, 254)) ? str(input.contactEmail, 254) : null,
+    unavailable: cleanPeriods(input.unavailable),
     delivery: cleanDelivery(typeof input.delivery === 'string' ? JSON.parse(input.delivery) : input.delivery),
     phone: /^[+()\d\s.-]{6,25}$/.test(str(input.phone, 25)) ? str(input.phone, 25) : null,
     title: str(input.title, 200) || null,
@@ -165,6 +187,7 @@ function applyCheck(l: Listing, c: BadgeCheck) {
   if (c.status === 'verified') l.verifiedAt = now;
   // Certifications lues sur le profil Credly : elles remplacent la saisie manuelle
   if (c.certifications) { l.certifications = c.certifications; l.certsSource = 'credly'; l.certsReadAt = now; }
+  if (c.specialties) { l.specialties = c.specialties; l.knowledgeCount = c.knowledgeCount ?? 0; }
 }
 
 async function badgeTaken(badgeId: string | undefined, exceptId?: string) {
@@ -195,6 +218,8 @@ export async function saveMyListing(who: Who, raw: unknown) {
     l.certifications = prev.certifications;
   }
   if (!profileOrBadgeIsProfile(badgeUrl)) l.certsSource = null;
+  l.editedAt = new Date().toISOString();
+  if (!l.slug || (prev && prev.displayName !== fields.displayName)) l.slug = await uniqueSlug(fields.displayName, l.id);
   await put(l);
   await setAai(who.username, l.status === 'verified');
   return { ok: true, listing: mine(l) };
@@ -220,6 +245,7 @@ export async function setAvailability(who: Who, value: string) {
   if (!l) throw new Error('none');
   l.availability = availabilityOf(value) ?? 'contact';
   l.openToWork = null;
+  l.editedAt = new Date().toISOString();
   await put(l);
   return { ok: true, listing: mine(l) };
 }
@@ -269,6 +295,8 @@ export async function register(raw: unknown) {
     visibility: { ...DEFAULT_VIS }, uiLang: lang, languages: [], domains: [], courses: [], certifications: [],
   };
   applyCheck(l, c);
+  l.editedAt = new Date().toISOString();
+  l.slug = await uniqueSlug(displayName, l.id);
   await put(l);
   if (l.status === 'verified') await setAai(l.username, true);
   return { ok: true, created: true, status: l.status };
@@ -329,15 +357,17 @@ export async function adminAction(id: string, action: string) {
 const MAIL = {
   fr: {
     expiring: { subject: 'iama Directory : votre badge AAI expire bientôt', body: (d: string) => `Bonjour,\n\nVotre badge AWS Authorized Instructor expire le ${d}. Une fois renouvelé, votre fiche restera affichée sans rien faire : la vérification mensuelle lira le nouveau badge. Si son adresse change, mettez-la à jour depuis votre fiche :\n${SITE}/#/me\n\nIAMA` },
+    stale: { subject: 'iama Directory : toujours ouvert aux demandes ?', body: () => `Bonjour,\n\nVotre fiche indique « Ouvert aux demandes » depuis plus de trois mois sans mise à jour. Si c’est toujours le cas, il suffit de cliquer à nouveau sur « Ouvert aux demandes » dans votre fiche ; sinon, passez-la en « Joignable » ou « Ne pas contacter » :\n${SITE}/#/me\n\nIAMA` },
     lost: { subject: 'iama Directory : votre fiche n’est plus affichée', body: () => `Bonjour,\n\nLa vérification mensuelle n’a pas pu confirmer votre badge AWS Authorized Instructor (badge expiré, retiré ou illisible). Votre fiche est masquée et l’espace des pairs fermé pour votre compte. Pour la réactiver, collez l’adresse de votre badge actuel dans votre fiche :\n${SITE}/#/me\n\nIAMA` },
   },
   en: {
     expiring: { subject: 'iama Directory: your AAI badge expires soon', body: (d: string) => `Hello,\n\nYour AWS Authorized Instructor badge expires on ${d}. Once it is renewed, your listing stays online with nothing to do: the monthly check will read the new badge. If its address changes, update it from your listing:\n${SITE}/#/me\n\nIAMA` },
+    stale: { subject: 'iama Directory: still open to requests?', body: () => `Hello,\n\nYour listing has shown “Open to requests” for more than three months without an update. If that is still true, just click “Open to requests” again in your listing; otherwise switch it to “Reachable” or “Do not contact”:\n${SITE}/#/me\n\nIAMA` },
     lost: { subject: 'iama Directory: your listing is no longer shown', body: () => `Hello,\n\nThe monthly check could not confirm your AWS Authorized Instructor badge (expired, revoked or unreadable). Your listing is hidden and the peer area is closed for your account. To restore it, paste the address of your current badge in your listing:\n${SITE}/#/me\n\nIAMA` },
   },
 };
 
-async function mail(l: Listing, kind: 'expiring' | 'lost') {
+async function mail(l: Listing, kind: 'expiring' | 'lost' | 'stale') {
   if (!l.email) return;
   const m = MAIL[l.uiLang === 'en' ? 'en' : 'fr'][kind];
   await ses.send(new SendEmailCommand({
@@ -349,7 +379,7 @@ async function mail(l: Listing, kind: 'expiring' | 'lost') {
 
 /** Revérification mensuelle de toutes les fiches. */
 export async function recheckAll() {
-  const out = { checked: 0, lost: 0, reminded: 0 };
+  const out = { checked: 0, lost: 0, reminded: 0, stale: 0 };
   for (const l of await scanAll()) {
     if (!l.badgeUrl) continue;
     const was = l.status;
@@ -371,6 +401,15 @@ export async function recheckAll() {
       out.reminded++;
       await mail(l, 'expiring');
     }
+    // Fraîcheur : « Ouvert aux demandes » sans mise à jour depuis 90 jours → relance (au plus une fois par mois)
+    const edited = Date.parse(l.editedAt ?? l.updatedAt ?? '');
+    const reminded = Date.parse(l.availabilityRemindedAt ?? '');
+    if (l.status === 'verified' && l.availability === 'open' && Date.now() - edited > 90 * 864e5 && !(Date.now() - reminded < 30 * 864e5)) {
+      l.availabilityRemindedAt = new Date().toISOString();
+      out.stale++;
+      await mail(l, 'stale');
+    }
+    if (!l.slug) l.slug = await uniqueSlug(l.displayName, l.id);
     await put(l);
   }
   return out;

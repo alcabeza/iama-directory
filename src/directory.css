@@ -118,3 +118,31 @@
 .delivery-row { display: flex; flex-direction: column; gap: 4px; }
 .form .check.sub { margin-left: 26px; font-size: .9rem; }
 .chip.mode { border-color: var(--line); color: var(--ink); background: transparent; }
+
+.dir-card-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--line); }
+.dir-card-foot a { color: var(--orange-dark); }
+.spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.spec-row img { width: 34px; height: 34px; object-fit: contain; }
+.unavail { color: #d64545; }
+.listing-solo { max-width: 560px; }
+.me-side-cards { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; margin-bottom: 16px; align-items: stretch; }
+.me-side-cards > .card { margin: 0; }
+.mylink { display: flex; gap: 16px; align-items: center; }
+.mylink canvas { border-radius: 8px; background: #fff; flex: none; }
+.mylink-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mylink-url { font-size: .8rem; word-break: break-all; color: var(--ink); }
+.mylink-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gauge { display: flex; flex-direction: column; gap: 8px; }
+.gauge-head { display: flex; justify-content: space-between; align-items: baseline; }
+.gauge-pct { font-size: 1.4rem; font-weight: 800; color: var(--orange); }
+.gauge-pct.full { color: #2f9e5a; }
+.gauge-bar { height: 10px; border-radius: 999px; background: var(--field); border: 1px solid var(--line); overflow: hidden; }
+.gauge-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--orange), #2f9e5a); }
+.periods { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.period-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.period-row input { background: var(--field); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.period-row input[type=text] { flex: 1 1 160px; }
+.dir-view-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.view-switch button { padding: 4px 12px; }
+.dir-map { height: 480px; border-radius: 14px; border: 1px solid var(--line); margin: 8px 0 16px; z-index: 0; }
+@media (max-width: 860px) { .me-side-cards { grid-template-columns: 1fr; } .mylink { flex-direction: column; align-items: flex-start; } }

@@ -10,6 +10,12 @@ const schema = a.schema({
   Listing: a
     .model({
       owner: a.string(), // sub Cognito
+      slug: a.string(), // adresse publique de la fiche : #/aai/<slug>
+      editedAt: a.string(), // dernière modification par l'AAI (la vérification mensuelle n'y touche pas)
+      unavailable: a.json(), // périodes d'indisponibilité
+      availabilityRemindedAt: a.string(),
+      specialties: a.json(),
+      knowledgeCount: a.integer(),
       email: a.string(), // adresse de connexion, jamais affichée
       displayName: a.string().required(),
       country: a.string().required(),
@@ -52,6 +58,8 @@ const schema = a.schema({
   // Annuaire public : fiches en mode public, champs ouverts au public
   publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   // Annuaire des pairs : toutes les fiches vérifiées, pour les AAI vérifiés
+  publicListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  peerListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.groups([AAI, ADMIN])]).handler(a.handler.function(api)),
   peerDirectory: a.query().returns(a.json()).authorization((allow) => [allow.groups([AAI, ADMIN])]).handler(a.handler.function(api)),
   // Inscription : vérification du badge puis création du compte dans le pool partagé
   register: a

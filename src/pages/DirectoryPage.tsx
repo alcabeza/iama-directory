@@ -5,6 +5,7 @@ import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
 import { CardView } from './CardView';
+import { MapView } from './MapView';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -20,6 +21,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
   const [course, setCourse] = useState('');
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [mode, setMode] = useState('');
+  const [view, setView] = useState<'list' | 'map'>('list');
 
   useEffect(() => {
     setCards(null);
@@ -91,11 +93,18 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
       {!cards && !error && <p className="muted">{t.loading}</p>}
       {cards && (
         <>
-          <p className="muted small">{peer ? t.peerCount(list.length) : t.publicCount(list.length)}{!peer && ` · ${t.peersNote}`}</p>
-          {shown.length === 0 && list.length > 0 && <p className="muted">{t.noResult}</p>}
-          <div className="dir-grid">
-            {shown.map((c) => <CardView key={c.id} c={c} t={t} lang={lang} peerView={peer} />)}
+          <div className="dir-view-row">
+            <p className="muted small">{peer ? t.peerCount(list.length) : t.publicCount(list.length)}{!peer && ` · ${t.peersNote}`}</p>
+            <div className="lang-switch view-switch" role="group" aria-label={t.viewLabel}>
+              <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>{t.viewList}</button>
+              <button className={view === 'map' ? 'on' : ''} aria-pressed={view === 'map'} onClick={() => setView('map')}>{t.viewMap}</button>
+            </div>
           </div>
+          {view === 'map' && <MapView cards={shown} lang={lang} t={t} onPick={(c) => { setCountry(c); setView('list'); }} />}
+          {shown.length === 0 && list.length > 0 && <p className="muted">{t.noResult}</p>}
+          {view === 'list' && <div className="dir-grid">
+            {shown.map((c) => <CardView key={c.id} c={c} t={t} lang={lang} peerView={peer} />)}
+          </div>}
         </>
       )}
     </main>

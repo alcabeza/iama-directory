@@ -102,3 +102,31 @@ export function cleanDelivery(v: unknown): Delivery | null {
 }
 /** Vrai si au moins une modalité cochée accepte cette option d'horaire (offHours / weekends). */
 export const hasSchedule = (d: Delivery | null | undefined, opt: 'OffHours' | 'Weekends') => !!d && MODES.some((m) => d[m] && d[m + opt]);
+
+// Périodes d'indisponibilité indicatives : { from, to (AAAA-MM-JJ), note }
+export type Period = { from: string; to: string; note?: string };
+export const MAX_PERIODS = 6;
+const isoDay = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : '');
+export function cleanPeriods(v: unknown): Period[] {
+  if (!Array.isArray(v)) return [];
+  const out: Period[] = [];
+  for (const p of v) {
+    if (!p || typeof p !== 'object') continue;
+    const o = p as Record<string, unknown>;
+    let from = isoDay(o.from), to = isoDay(o.to) || from;
+    if (!from) continue;
+    if (to < from) [from, to] = [to, from];
+    const note = typeof o.note === 'string' ? o.note.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    out.push(note ? { from, to, note } : { from, to });
+  }
+  return out.sort((a, b) => a.from.localeCompare(b.from)).slice(0, MAX_PERIODS);
+}
+/** Périodes en cours ou à venir. */
+export const upcoming = (ps: Period[] | null | undefined, today = new Date().toISOString().slice(0, 10)) => (ps ?? []).filter((p) => p.to >= today);
+
+export function slugify(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'aai';
+}
+
+// Badges AWS de spécialité lus sur Credly (cohortes, Guide, « Demonstrated », Well-Architected…)
+export type Specialty = { name: string; image?: string };

@@ -15,6 +15,8 @@ export type BadgeCheck = {
   expires?: string | null;
   holder?: string;
   certifications?: string[]; // certifications AWS actives lues sur le profil Credly
+  specialties?: { name: string; image?: string }[]; // badges AWS de spécialité
+  knowledgeCount?: number; // nombre de badges « AWS Knowledge »
 };
 
 const UA = { 'User-Agent': 'iama-directory/1.0 (+https://directory.iama.fr)', Accept: 'application/json' };
@@ -78,6 +80,27 @@ function activeCertifications(badges: any[]): string[] {
   return CERTIFICATIONS.filter((c) => out.has(c));
 }
 
+const AWS_ISSUER = /amazon web services|aws/i;
+function specialtyBadges(badges: any[]) {
+  const seen = new Set<string>();
+  const specialties: { name: string; image?: string }[] = [];
+  let knowledge = 0;
+  for (const b of badges) {
+    const name = String(b.badge_template?.name ?? '').trim();
+    const issuer = (b.issuer?.entities ?? []).map((e: any) => e?.entity?.name).join(' ');
+    if (!name || !AWS_ISSUER.test(issuer) || b.state === 'revoked' || b.revoked_at) continue;
+    if (b.expires_at_date && Date.parse(b.expires_at_date) < Date.now()) continue;
+    if (/^AWS Knowledge:/i.test(name)) { knowledge++; continue; }
+    if (/^AWS Certified\b|^AWS Partner:|authori[sz]ed instructor/i.test(name)) continue;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const image = typeof b.badge_template?.image_url === 'string' && /^https:\/\/images\.credly\.com\//.test(b.badge_template.image_url) ? b.badge_template.image_url : undefined;
+    specialties.push(image ? { name, image } : { name });
+  }
+  specialties.sort((a, b) => a.name.localeCompare(b.name));
+  return { specialties: specialties.slice(0, 30), knowledgeCount: knowledge };
+}
+
 /** Profil Credly public : on y cherche le badge AWS Authorized Instructor le plus récent, non révoqué. */
 async function checkProfile(slug: string, displayName: string): Promise<BadgeCheck> {
   const badges: any[] = [];
@@ -93,7 +116,7 @@ async function checkProfile(slug: string, displayName: string): Promise<BadgeChe
     .sort((a, b) => String(b.expires_at_date ?? '9999').localeCompare(String(a.expires_at_date ?? '9999')));
   if (!aai.length) return { status: 'failed', note: 'notAai' };
   const b = aai[0];
-  const base = { badgeId: b.id as string, badgeName: b.badge_template?.name as string, expires: (b.expires_at_date ?? null) as string | null, holder: b.issued_to as string, certifications: activeCertifications(badges) };
+  const base = { badgeId: b.id as string, badgeName: b.badge_template?.name as string, expires: (b.expires_at_date ?? null) as string | null, holder: b.issued_to as string, certifications: activeCertifications(badges), ...specialtyBadges(badges) };
   if (base.expires && Date.parse(base.expires) < Date.now()) return { ...base, status: 'expired', note: 'expired' };
   if (base.holder && sameName(base.holder, displayName)) return { ...base, status: 'verified', note: 'ok' };
   return { ...base, status: 'review', note: 'nameMismatch' };

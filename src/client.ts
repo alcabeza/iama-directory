@@ -11,6 +11,12 @@ export const parseJson = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) 
 /** Fiche telle que l'annuaire la renvoie (champs déjà filtrés par le serveur). */
 export type Card = {
   id: string;
+  slug?: string;
+  editedAt?: string | null;
+  tier?: 'champion' | null;
+  specialties?: import('./catalog').Specialty[];
+  knowledgeCount?: number;
+  unavailable?: import('./catalog').Period[];
   displayName: string;
   country: string;
   verifiedAt?: string | null;
@@ -34,6 +40,7 @@ export type Card = {
 };
 
 export type MyListing = Card & {
+  slug?: string;
   badgeUrl: string;
   badgeName?: string | null;
   badgeExpires?: string | null;
@@ -47,6 +54,7 @@ export type MyListing = Card & {
   approvedCourses?: string[] | null;
   approvedAt?: string | null;
   certsReadAt?: string | null;
+  unavailable?: import('./catalog').Period[];
 };
 
 export async function groups(force = false): Promise<string[]> {

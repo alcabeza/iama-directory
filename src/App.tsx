@@ -12,6 +12,7 @@ import DirectoryPage from './pages/DirectoryPage';
 import Register from './pages/Register';
 import MyListingPage from './pages/MyListingPage';
 import Admin from './pages/Admin';
+import ListingPage from './pages/ListingPage';
 
 function useHash() {
   const [hash, setHash] = useState(window.location.hash || '#/');
@@ -111,7 +112,9 @@ export default function App() {
           </>
         }
       />
-      {route === '/register' ? (
+      {route.startsWith('/aai/') ? (
+        <ListingPage slug={decodeURIComponent(route.slice(5))} t={t} lang={lang} session={session ?? null} />
+      ) : route === '/register' ? (
         <Register t={t} lang={lang} />
       ) : route === '/me' && session ? (
         <MyListingPage t={t} lang={lang} onGroups={() => loadSession(true)} />
