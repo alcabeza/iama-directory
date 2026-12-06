@@ -59,7 +59,35 @@ function emailMatches(recipient: any, email: string): boolean {
   return h === hash.toLowerCase();
 }
 
+export function profileFrom(url: string): string | null {
+  const m = /credly\.com\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?users\/([a-z0-9._-]+)/i.exec(url.trim());
+  return m ? m[1] : null;
+}
+
+/** Profil Credly public : on y cherche le badge AWS Authorized Instructor le plus récent, non révoqué. */
+async function checkProfile(slug: string, displayName: string): Promise<BadgeCheck> {
+  const badges: any[] = [];
+  for (let page = 1; page <= 6; page++) {
+    const r = await getJson(`https://www.credly.com/users/${encodeURIComponent(slug)}/badges.json?page=${page}`);
+    if (!r?.data) { if (page === 1) return { status: 'review', note: 'unreadable' }; break; }
+    badges.push(...r.data);
+    if (!r.metadata?.next_page_url) break;
+  }
+  const issuerOf = (b: any) => [b.badge_template?.owner?.name, ...(b.issuer?.entities ?? []).map((e: any) => e?.entity?.name)].filter(Boolean).join(' ');
+  const aai = badges
+    .filter((b) => isAai(b.badge_template?.name ?? '', issuerOf(b)) && b.state !== 'revoked' && b.state !== 'rejected' && !b.revoked_at)
+    .sort((a, b) => String(b.expires_at_date ?? '9999').localeCompare(String(a.expires_at_date ?? '9999')));
+  if (!aai.length) return { status: 'failed', note: 'notAai' };
+  const b = aai[0];
+  const base = { badgeId: b.id as string, badgeName: b.badge_template?.name as string, expires: (b.expires_at_date ?? null) as string | null, holder: b.issued_to as string };
+  if (base.expires && Date.parse(base.expires) < Date.now()) return { ...base, status: 'expired', note: 'expired' };
+  if (base.holder && sameName(base.holder, displayName)) return { ...base, status: 'verified', note: 'ok' };
+  return { ...base, status: 'review', note: 'nameMismatch' };
+}
+
 export async function checkBadge(url: string, displayName: string, email: string): Promise<BadgeCheck> {
+  const slug = profileFrom(url);
+  if (slug) return checkProfile(slug, displayName);
   const badgeId = badgeIdFrom(url);
   if (!badgeId) return { status: 'failed', note: 'badUrl' };
 
@@ -86,6 +114,7 @@ export async function checkBadge(url: string, displayName: string, email: string
       const cls = await getJson(obi.badge);
       badgeName = cls?.name ?? '';
       if (typeof cls?.issuer === 'string') issuer = (await getJson(cls.issuer))?.name ?? issuer;
+      else if (cls?.issuer?.name) issuer = cls.issuer.name;
     }
   }
 

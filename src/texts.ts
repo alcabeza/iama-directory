@@ -36,9 +36,9 @@ const fr = {
   fields: {
     displayName: 'Prénom et nom', country: 'Pays', region: 'Région ou ville', languages: "Langues d'enseignement", domains: 'Domaines',
     courses: 'Cours AWS enseignés', certifications: 'Certifications AWS', linkedin: 'Profil LinkedIn', website: 'Site web', photo: 'Photo',
-    badgeUrl: 'Adresse de votre badge AAI sur Credly', email: 'E-mail',
+    badgeUrl: 'Adresse de votre profil Credly', email: 'E-mail',
   },
-  badgeHelp: 'Sur Credly, ouvrez votre badge AWS Authorized Instructor puis copiez son adresse (credly.com/badges/…). Elle sert uniquement à la vérification et n’est jamais affichée.',
+  badgeHelp: 'Votre profil Credly public (credly.com/users/…) : l’annuaire y retrouve votre badge AWS Authorized Instructor. L’adresse d’un badge (credly.com/badges/…) est aussi acceptée, avec une vérification manuelle. Elle sert uniquement à la vérification et n’est jamais affichée.',
   // Inscription
   regTitle: "Inscription d'un AAI",
   regLead: 'Votre badge est vérifié aussitôt. Vous recevez ensuite par e-mail un mot de passe temporaire pour vous connecter et compléter votre fiche.',
@@ -52,8 +52,8 @@ const fr = {
   regReview: "Compte créé. Votre badge n'a pas pu être confirmé automatiquement : l'administrateur va le vérifier. Vous recevez un mot de passe temporaire par e-mail.",
   regExists: 'Cette adresse a déjà un compte iama.fr : connectez-vous avec vos identifiants habituels, puis créez votre fiche.',
   reasons: {
-    badUrl: "Cette adresse n'est pas celle d'un badge Credly (credly.com/badges/…).",
-    notAai: "Ce badge n'est pas le badge AWS Authorized Instructor.",
+    badUrl: "Cette adresse n'est ni un profil Credly (credly.com/users/…) ni un badge Credly (credly.com/badges/…).",
+    notAai: "Aucun badge AWS Authorized Instructor valide n'a été trouvé à cette adresse.",
     revoked: 'Ce badge a été retiré par AWS.',
     expired: 'Ce badge a expiré : collez l’adresse de votre badge en cours de validité.',
     taken: 'Ce badge est déjà utilisé par une autre fiche.',
@@ -141,9 +141,9 @@ const en: Texts = {
   fields: {
     displayName: 'First and last name', country: 'Country', region: 'Region or city', languages: 'Teaching languages', domains: 'Domains',
     courses: 'AWS courses taught', certifications: 'AWS Certifications', linkedin: 'LinkedIn profile', website: 'Website', photo: 'Photo',
-    badgeUrl: 'Address of your AAI badge on Credly', email: 'Email',
+    badgeUrl: 'Address of your Credly profile', email: 'Email',
   },
-  badgeHelp: 'On Credly, open your AWS Authorized Instructor badge and copy its address (credly.com/badges/…). It is only used for verification and is never shown.',
+  badgeHelp: 'Your public Credly profile (credly.com/users/…): the directory finds your AWS Authorized Instructor badge there. A badge address (credly.com/badges/…) is also accepted, with a manual check. It is only used for verification and is never shown.',
   regTitle: 'AAI sign-up',
   regLead: 'Your badge is checked right away. You then receive a temporary password by email to sign in and complete your listing.',
   regExisting: 'Already have an iama.fr account (Course Watch, Pre-assessment)?',
@@ -156,8 +156,8 @@ const en: Texts = {
   regReview: 'Account created. Your badge could not be confirmed automatically: the administrator will check it. You will receive a temporary password by email.',
   regExists: 'This address already has an iama.fr account: sign in with your usual credentials, then create your listing.',
   reasons: {
-    badUrl: 'This is not the address of a Credly badge (credly.com/badges/…).',
-    notAai: 'This badge is not the AWS Authorized Instructor badge.',
+    badUrl: 'This is neither a Credly profile (credly.com/users/…) nor a Credly badge (credly.com/badges/…).',
+    notAai: 'No valid AWS Authorized Instructor badge was found at this address.',
     revoked: 'This badge has been revoked by AWS.',
     expired: 'This badge has expired: paste the address of your current badge.',
     taken: 'This badge is already used by another listing.',

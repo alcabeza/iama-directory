@@ -177,7 +177,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             <label className="grow">{t.fields.region}<input value={f.region} onChange={(e) => set('region', e.target.value)} maxLength={80} /></label>
           </div>
           <label>{t.fields.badgeUrl} *
-            <input type="url" inputMode="url" placeholder="https://www.credly.com/badges/…" value={f.badgeUrl} onChange={(e) => set('badgeUrl', e.target.value)} required />
+            <input type="url" inputMode="url" placeholder="https://www.credly.com/users/…" value={f.badgeUrl} onChange={(e) => set('badgeUrl', e.target.value)} required />
             <span className="small">{t.badgeHelp}</span>
           </label>
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />

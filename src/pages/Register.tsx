@@ -59,7 +59,7 @@ export default function Register({ t, lang }: { t: Texts; lang: Lang }) {
             </select>
           </label>
           <label>{t.fields.badgeUrl} *
-            <input type="url" inputMode="url" placeholder="https://www.credly.com/badges/…" value={badgeUrl} onChange={(e) => setBadgeUrl(e.target.value)} required />
+            <input type="url" inputMode="url" placeholder="https://www.credly.com/users/…" value={badgeUrl} onChange={(e) => setBadgeUrl(e.target.value)} required />
             <span className="small">{t.badgeHelp}</span>
           </label>
           <label className="hp" aria-hidden="true">Company<input tabIndex={-1} autoComplete="off" value={company} onChange={(e) => setCompany(e.target.value)} /></label>
