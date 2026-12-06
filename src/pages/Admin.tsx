@@ -59,7 +59,7 @@ export default function Admin({ t, lang }: { t: Texts; lang: Lang }) {
             <div className="admin-actions">
               <a className="btn link" href={r.badgeUrl} target="_blank" rel="noopener noreferrer">{t.openBadge}</a>
               {r.status !== 'verified' && <button className="btn" disabled={!!busy} onClick={() => act(r.id, 'approve')}>{t.approve}</button>}
-              <button className="btn secondary" disabled={!!busy} onClick={() => act(r.id, 'recheck')}>{t.recheck}</button>
+              <button className="btn secondary" disabled={!!busy} onClick={() => act(r.id, 'recheck')}>{t.adminRecheck}</button>
               <button className="btn secondary" disabled={!!busy} onClick={() => act(r.id, r.hidden ? 'unhide' : 'hide')}>{r.hidden ? t.unhide : t.hide}</button>
               <button className="btn link" disabled={!!busy} onClick={() => act(r.id, 'delete')}>{t.remove}</button>
             </div>
