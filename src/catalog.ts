@@ -39,13 +39,13 @@ export const COUNTRIES = (
 ).split(' ');
 
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
-export const VIS_FIELDS = ['openToWork', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+export const VIS_FIELDS = ['availability', 'contactEmail', 'phone', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
 export type VisField = (typeof VIS_FIELDS)[number];
 export type Vis = 'public' | 'peers' | 'hidden';
 export type Mode = 'peers' | 'public';
 
 export const DEFAULT_VIS: Record<VisField, Vis> = {
-  openToWork: 'peers', title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
+  availability: 'peers', contactEmail: 'hidden', phone: 'hidden', title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
 
@@ -73,3 +73,7 @@ export function cleanPartners(v: unknown): string[] {
   const list = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [];
   return [...new Set(list.map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 80) : '')).filter((x) => x.length >= 2))].slice(0, MAX_PARTNERS);
 }
+
+// Disponibilité : open = ouvert aux demandes (vert), contact = pas en recherche mais joignable (orange), closed = ne pas contacter (rouge)
+export const AVAILABILITIES = ['open', 'contact', 'closed'] as const;
+export type Availability = (typeof AVAILABILITIES)[number];

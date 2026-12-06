@@ -11,7 +11,7 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
   return (
     <article className="dir-card">
       <div className="dir-card-head">
-        <OpenAvatar name={c.displayName} photo={c.photo} size={56} open={c.openToWork} label={t.openRing} />
+        <OpenAvatar name={c.displayName} photo={c.photo} size={56} availability={c.availability} label={c.availability ? t.availabilityLabels[c.availability] : undefined} />
         <div className="dir-card-id">
           <h3>
             {c.linkedin ? <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.displayName}</a> : c.displayName}
@@ -44,6 +44,13 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
           <summary>{t.fields.certifications} ({c.certifications!.length})</summary>
           <ul className="dir-list">{c.certifications!.map((x) => <li key={x}>{x}</li>)}</ul>
         </details>
+      )}
+      {(c.contactEmail || c.phone) && c.availability !== 'closed' && (
+        <p className="small">
+          {c.contactEmail && <a href={`mailto:${c.contactEmail}`}>{c.contactEmail}</a>}
+          {c.contactEmail && c.phone && ' · '}
+          {c.phone && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`}>{c.phone}</a>}
+        </p>
       )}
       {c.website && (
         <p className="small"><a href={c.website} target="_blank" rel="noopener noreferrer">{c.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></p>

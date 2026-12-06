@@ -14,17 +14,17 @@ import { AaiReportError, parseAaiReport } from '../aaiReportImport';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  openToWork: boolean; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  openToWork: false, displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  availability: 'contact', contactEmail: '', phone: '', displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  openToWork: !!l.openToWork, displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -47,7 +47,7 @@ function previewCard(f: Form, level: 'public' | 'peers'): Card {
   const open = (k: VisField) => (level === 'public' ? f.visibility[k] === 'public' : f.visibility[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    openToWork: f.openToWork, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
@@ -163,17 +163,16 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
     } finally { setBusy(false); }
   }
 
-  // Bascule immédiate, sans toucher au reste du formulaire
-  async function toggleOpen(open: boolean) {
+  // Changement immédiat de disponibilité, sans toucher au reste du formulaire
+  async function changeAvailability(value: 'open' | 'contact' | 'closed') {
     setError(''); setBusy(true);
     try {
       if (listing) {
-        const r = await client.mutations.setOpenToWork({ open });
+        const r = await client.mutations.setAvailability({ availability: value });
         if (r.errors?.length) throw new Error(r.errors[0].message);
-        const out = parseJson(r.data) as { listing: MyListing };
-        setListing(out.listing);
+        setListing((parseJson(r.data) as { listing: MyListing }).listing);
       }
-      set('openToWork', open);
+      set('availability', value);
     } catch (err) { setError(errText(err) || t.error); } finally { setBusy(false); }
   }
 
@@ -221,15 +220,18 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
       )}
 
       <div className="card open-card">
-        <OpenAvatar name={f.displayName || '?'} photo={f.photo && f.visibility.photo !== 'hidden' ? f.photo : null} size={48} open={f.openToWork} label={t.openRing} />
+        <OpenAvatar name={f.displayName || '?'} photo={f.photo && f.visibility.photo !== 'hidden' ? f.photo : null} size={48} availability={f.availability} />
         <div className="open-text">
-          <strong>{t.openTitle}</strong>
-          <span className="small muted">{f.openToWork ? t.openOnText : t.openOffText}</span>
+          <strong>{t.availabilityTitle}</strong>
+          <span className="small muted">{t.availabilityHelp[f.availability]}</span>
         </div>
-        <label className="switch">
-          <input type="checkbox" role="switch" checked={f.openToWork} disabled={busy} onChange={(e) => toggleOpen(e.target.checked)} aria-label={t.openTitle} />
-          <span />
-        </label>
+        <div className="avail-choice" role="radiogroup" aria-label={t.availabilityTitle}>
+          {(['open', 'contact', 'closed'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={f.availability === v} className={`avail-btn av-${v} ${f.availability === v ? 'on' : ''}`} disabled={busy} onClick={() => changeAvailability(v)}>
+              <span className="dot" />{t.availabilityLabels[v]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="me-grid">
@@ -333,6 +335,11 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           )}
           <label>{t.fields.linkedin}<input type="url" placeholder="https://www.linkedin.com/in/…" value={f.linkedin} onChange={(e) => set('linkedin', e.target.value)} /></label>
           <label>{t.fields.website}<input type="url" placeholder="https://…" value={f.website} onChange={(e) => set('website', e.target.value)} /></label>
+          <div className="form inline tight">
+            <label className="grow">{t.fields.contactEmail}<input type="email" value={f.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} /></label>
+            <label className="grow">{t.fields.phone}<input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+33 6 12 34 56 78" /></label>
+          </div>
+          <p className="small muted">{t.contactHelp}</p>
           <div className="photo-row">
             <Avatar name={f.displayName || '?'} photo={f.photo || null} size={56} />
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; if (file) set('photo', await toAvatar(file)); e.target.value = ''; }} />

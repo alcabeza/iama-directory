@@ -15,7 +15,9 @@ export type Card = {
   country: string;
   verifiedAt?: string | null;
   mode?: Mode;
-  openToWork?: boolean;
+  availability?: 'open' | 'contact' | 'closed' | null;
+  contactEmail?: string | null;
+  phone?: string | null;
   title?: string | null;
   affiliation?: 'independent' | 'atp' | 'aws' | null;
   atpPartners?: string[];

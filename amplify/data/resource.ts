@@ -13,8 +13,11 @@ const schema = a.schema({
       email: a.string(), // adresse de connexion, jamais affichée
       displayName: a.string().required(),
       country: a.string().required(),
-      openToWork: a.boolean(), // ouvert aux missions de formation
+      openToWork: a.boolean(), // ancien champ, remplacé par availability
       openToWorkAt: a.string(),
+      availability: a.string(), // open | contact | closed
+      contactEmail: a.string(),
+      phone: a.string(),
       title: a.string(),
       affiliation: a.string(), // independent | atp | aws
       atpPartners: a.string().array(),
@@ -69,9 +72,9 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(api)),
-  setOpenToWork: a
+  setAvailability: a
     .mutation()
-    .arguments({ open: a.boolean().required() })
+    .arguments({ availability: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(api)),

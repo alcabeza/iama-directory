@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { AFFILIATIONS, CERTIFICATIONS, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -38,7 +38,7 @@ const url = (v: unknown, host?: RegExp) => {
 const parse = (raw: unknown) => (typeof raw === 'string' ? JSON.parse(raw) : raw ?? {}) as Record<string, unknown>;
 const visOf = (l: Listing): Record<VisField, Vis> => {
   const v = typeof l.visibility === 'string' ? JSON.parse(l.visibility) : l.visibility ?? {};
-  return { ...DEFAULT_VIS, ...v };
+  return { ...DEFAULT_VIS, ...(v.openToWork && !v.availability ? { availability: v.openToWork } : {}), ...v };
 };
 
 export async function scanAll(): Promise<Listing[]> {
@@ -73,10 +73,13 @@ export async function setAai(username: string, on: boolean) {
 // ---- Vues filtrées ----
 function card(l: Listing, level: 'public' | 'peers') {
   const vis = visOf(l);
+  l = { ...l, availability: l.availability ?? (l.openToWork ? 'open' : 'contact') };
   const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : vis[f] !== 'hidden');
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
   for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
   if (out.affiliation === 'atp' && l.atpPartners?.length) out.atpPartners = l.atpPartners;
+  // « Ne pas contacter » : aucune coordonnée n'est envoyée
+  if (l.availability === 'closed') { delete out.contactEmail; delete out.phone; }
   return out;
 }
 const shown = (l: Listing) => l.status === 'verified' && !l.hidden;
@@ -91,6 +94,7 @@ export async function peerDirectory() {
 // ---- Fiche de l'utilisateur connecté ----
 function mine(l: Listing | null) {
   if (!l) return null;
+  l = { ...l, availability: l.availability ?? (l.openToWork ? 'open' : 'contact') };
   const { email: _e, username: _u, __typename: _t, hidden, ...rest } = l;
   return { ...rest, visibility: visOf(l), hiddenByAdmin: !!hidden };
 }
@@ -122,8 +126,9 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
   return {
     displayName: str(input.displayName, 80),
     country: COUNTRIES.includes(str(input.country, 2)) ? str(input.country, 2) : '',
-    openToWork: input.openToWork === true,
-    openToWorkAt: input.openToWork === true ? (prev?.openToWork ? prev.openToWorkAt : new Date().toISOString()) : null,
+    availability: availabilityOf(input.availability) ?? availabilityOf(prev?.availability) ?? 'contact',
+    contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(input.contactEmail, 254)) ? str(input.contactEmail, 254) : null,
+    phone: /^[+()\d\s.-]{6,25}$/.test(str(input.phone, 25)) ? str(input.phone, 25) : null,
     title: str(input.title, 200) || null,
     affiliation: (AFFILIATIONS as readonly string[]).includes(str(input.affiliation)) ? str(input.affiliation) : null,
     atpPartners: str(input.affiliation) === 'atp' ? cleanPartners(input.atpPartners) : [],
@@ -145,6 +150,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
   };
 }
 
+const availabilityOf = (v: unknown) => ((AVAILABILITIES as readonly string[]).includes(String(v)) ? (String(v) as (typeof AVAILABILITIES)[number]) : null);
 const courseList = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(cleanCourse).filter((x): x is string => !!x))].slice(0, MAX_COURSES) : []);
 
 function applyCheck(l: Listing, c: BadgeCheck) {
@@ -207,12 +213,12 @@ export async function recheckMyBadge(who: Who) {
   return { ok: true, listing: mine(l) };
 }
 
-export async function setOpenToWork(who: Who, open: boolean) {
+export async function setAvailability(who: Who, value: string) {
   if (!who.sub) throw new Error('Non connecté');
   const l = await byOwner(who.sub);
   if (!l) throw new Error('none');
-  l.openToWork = open === true;
-  l.openToWorkAt = l.openToWork ? (l.openToWorkAt ?? new Date().toISOString()) : null;
+  l.availability = availabilityOf(value) ?? 'contact';
+  l.openToWork = null;
   await put(l);
   return { ok: true, listing: mine(l) };
 }
