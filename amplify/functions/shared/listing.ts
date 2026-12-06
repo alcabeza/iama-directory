@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import {
@@ -15,6 +15,8 @@ const ses = new SESv2Client({});
 const TABLE = process.env.TABLE_LISTING!;
 const POOL = process.env.USER_POOL_ID!;
 export const AAI_GROUP = 'aai';
+// Comptes créés par l'annuaire : refusés à la connexion sur les autres outils iama.fr
+const DIRECTORY_ONLY = 'directory-only';
 const SITE = 'https://directory.iama.fr';
 const FROM = 'IAMA Directory <no-reply@iama.fr>';
 
@@ -212,13 +214,17 @@ export async function register(raw: unknown) {
   if (c.status === 'failed' || c.status === 'expired') return { ok: false, reason: c.note };
   if (await badgeTaken(c.badgeId)) return { ok: false, reason: 'taken' };
 
-  // Compte du pool partagé : Cognito envoie le mot de passe temporaire ; double authentification à la première connexion
+  // Compte du pool partagé avec un mot de passe temporaire envoyé par l'annuaire (l'invitation du pool est celle de la pré-évaluation)
+  const temp = tempPassword();
   const u = await cognito.send(new AdminCreateUserCommand({
     UserPoolId: POOL,
     Username: email,
+    TemporaryPassword: temp,
+    MessageAction: 'SUPPRESS',
     UserAttributes: [{ Name: 'email', Value: email }, { Name: 'email_verified', Value: 'true' }],
-    DesiredDeliveryMediums: ['EMAIL'],
   }));
+  await cognito.send(new AdminAddUserToGroupCommand({ UserPoolId: POOL, Username: u.User?.Username ?? email, GroupName: DIRECTORY_ONLY }));
+  await sendWelcome(email, temp, lang);
   const sub = u.User?.Attributes?.find((x) => x.Name === 'sub')?.Value ?? '';
   const l: Listing = {
     id: randomUUID(), owner: sub, username: u.User?.Username ?? email, email, displayName, country, badgeUrl, mode: 'peers', noindex: true,
@@ -228,6 +234,32 @@ export async function register(raw: unknown) {
   await put(l);
   if (l.status === 'verified') await setAai(l.username, true);
   return { ok: true, created: true, status: l.status };
+}
+
+function tempPassword() {
+  const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%&*?'];
+  const all = sets.join('');
+  const chars = sets.map((c) => c[randomInt(c.length)]);
+  while (chars.length < 14) chars.push(all[randomInt(all.length)]);
+  for (let i = chars.length - 1; i > 0; i--) { const j = randomInt(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+  return chars.join('');
+}
+
+async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en') {
+  const fr = {
+    subject: 'iama Directory : votre accès',
+    body: `Bonjour,\n\nVotre badge AWS Authorized Instructor a été reçu et votre compte iama Directory est créé.\n\nIdentifiant : ${email}\nMot de passe temporaire : ${temp}\n\nConnectez-vous sur ${SITE}/#/login : vous choisirez votre mot de passe définitif et activerez la double authentification, puis vous compléterez votre fiche.\n\nIAMA`,
+  };
+  const en = {
+    subject: 'iama Directory: your access',
+    body: `Hello,\n\nYour AWS Authorized Instructor badge was received and your iama Directory account is created.\n\nUsername: ${email}\nTemporary password: ${temp}\n\nSign in at ${SITE}/#/login: you will choose your own password and set up two-factor authentication, then complete your listing.\n\nIAMA`,
+  };
+  const m = lang === 'en' ? en : fr;
+  await ses.send(new SendEmailCommand({
+    FromEmailAddress: FROM,
+    Destination: { ToAddresses: [email] },
+    Content: { Simple: { Subject: { Data: m.subject, Charset: 'UTF-8' }, Body: { Text: { Data: m.body, Charset: 'UTF-8' } } } },
+  }));
 }
 
 // ---- Administration ----

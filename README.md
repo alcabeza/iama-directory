@@ -16,3 +16,14 @@ Independent community directory of AWS Authorized Instructors (AAI), at `https:/
 ## Data
 
 DynamoDB in eu-west-3 (`Listing` table, no direct browser access: everything goes through the `directory-api` Lambda).
+
+## Deployment
+
+Amplify app `iama-directory` (`d1jzo0lakllba9`, eu-west-3), branch `main`, not connected to GitHub:
+
+1. Backend: `npx ampx pipeline-deploy --branch main --app-id d1jzo0lakllba9` (writes `amplify_outputs.json`).
+2. Front end: `npm run build`, zip `dist/`, then `aws amplify create-deployment` / `start-deployment`.
+
+Custom domain `directory.iama.fr`: CNAME on the WordPress.com DNS of iama.fr.
+
+The `iama-directory` Cognito app client and the sign-in gate (accounts in `directory-only` can sign in only through that client) are defined in the pool owner's stack, `alcabeza/preassessment-aws`.
