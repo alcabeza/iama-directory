@@ -3,6 +3,8 @@ import { fetchUserAttributes, getCurrentUser, signOut } from 'aws-amplify/auth';
 import { AuthGate } from './AuthGate';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { GuideLink } from './GuideLink';
+import { guideUrl } from './docs';
 import { MoonIcon, SunIcon } from './Icons';
 import { applyTheme, resolveTheme, saveLang, saveTheme, storedLang, storedTheme, type Theme } from './prefs';
 import type { Lang } from './i18n';
@@ -102,6 +104,7 @@ export default function App() {
             </button>
             {session ? (
               <>
+                <GuideLink href={guideUrl(lang)} label={t.guide} />
                 <span className="who">{session.email}</span>
                 <button className="btn link light" onClick={async () => { await signOut(); setSession(null); window.location.hash = '#/'; }}>{t.signOut}</button>
               </>

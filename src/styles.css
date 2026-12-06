@@ -232,6 +232,7 @@ html[data-theme='dark'] .scorebar-label { color: var(--muted); }
 /* ===== Tableau de bord formateur ===== */
 .icon-btn { width: 34px; height: 34px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #c9d2e0; display: grid; place-items: center; cursor: pointer; }
 .icon-btn:hover { color: var(--orange); border-color: var(--orange); }
+a.icon-btn { text-decoration: none; }
 .who-btn { display: flex; align-items: center; gap: 8px; background: none; border: 0; color: #fff; cursor: pointer; padding: 0; font: inherit; }
 .who-btn:hover .who { color: var(--orange); }
 .avatar { display: inline-grid; place-items: center; border-radius: 999px; background: #e7ecf3; color: #0b1120; font-weight: 800; border: 2px solid var(--orange); object-fit: cover; flex: none; box-sizing: border-box; }
