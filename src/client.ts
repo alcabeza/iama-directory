@@ -26,8 +26,10 @@ export type Card = {
   delivery?: import('./catalog').Delivery | null;
   phone?: string | null;
   title?: string | null;
-  affiliation?: 'independent' | 'atp' | 'aws' | null;
+  affiliation?: string | null;
+  affiliations?: string[] | null;
   atpPartners?: string[];
+  awsAgency?: string | null;
   bio?: string | null;
   region?: string | null;
   languages?: string[];

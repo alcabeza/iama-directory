@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
+  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -16,17 +16,17 @@ import { Completeness } from './Completeness';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliation: '' | 'independent' | 'atp' | 'aws'; atpPartners: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliations: Affiliation[]; atpPartners: string; awsAgency: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  availability: 'contact', contactEmail: '', phone: '', delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliation: '', atpPartners: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  availability: 'contact', contactEmail: '', phone: '', delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliations: [], atpPartners: '', awsAgency: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliation: l.affiliation ?? '', atpPartners: (l.atpPartners ?? []).join(', '), country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliations: affiliationsOf(l), atpPartners: (l.atpPartners ?? []).join(', '), awsAgency: l.awsAgency ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -50,12 +50,16 @@ function previewCard(f: Form, level: 'public' | 'peers' | 'amazon'): Card {
   const open = (k: VisField) => (level === 'public' ? v[k] === 'public' : level === 'peers' ? v[k] === 'public' || v[k] === 'peers' : v[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliation || null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliations[0] ?? null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
   if (open('availability') && f.unavailable.length) c.unavailable = f.unavailable;
-  if (c.affiliation === 'atp') c.atpPartners = f.atpPartners.split(',').map((x) => x.trim()).filter(Boolean);
+  if (open('affiliation') && f.affiliations.length) {
+    c.affiliations = f.affiliations;
+    if (f.affiliations.includes('atp')) c.atpPartners = f.atpPartners.split(',').map((x) => x.trim()).filter(Boolean);
+    if (f.affiliations.includes('awsAgency') && f.awsAgency.trim()) c.awsAgency = f.awsAgency.trim();
+  }
   return c;
 }
 
@@ -149,7 +153,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         courses: r.courses,
         approvedCourses: r.courses,
         approvedAt: r.report.scrapedAt,
-        ...(r.providers.length && !p.affiliation ? { affiliation: 'atp' as const, atpPartners: r.providers.join(', ') } : {}),
+        ...(r.providers.length && !p.affiliations.includes('atp') ? { affiliations: [...p.affiliations, 'atp' as const], atpPartners: r.providers.join(', ') } : {}),
         domains: [...new Set([...p.domains, ...r.domains])],
         certifications: credly ? p.certifications : r.certifications,
       }));
@@ -329,14 +333,21 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
           <fieldset className="multi">
             <legend>{t.fields.affiliation}</legend>
             <div className="multi-grid">
-              {(['independent', 'atp', 'aws'] as const).map((a) => (
-                <label key={a} className={`multi-opt ${f.affiliation === a ? 'on' : ''}`}>
-                  <input type="radio" name="affiliation" checked={f.affiliation === a} onChange={() => set('affiliation', a)} />
+              {AFFILIATIONS.map((a) => (
+                <label key={a} className={`multi-opt ${f.affiliations.includes(a) ? 'on' : ''}`}>
+                  <input type="checkbox" checked={f.affiliations.includes(a)}
+                    onChange={(e) => set('affiliations', e.target.checked ? AFFILIATIONS.filter((x) => x === a || f.affiliations.includes(x)) : f.affiliations.filter((x) => x !== a))} />
                   {t.affiliations[a]}
                 </label>
               ))}
             </div>
-            {f.affiliation === 'atp' && (
+            <span className="small muted">{t.affiliationsHelp}</span>
+            {f.affiliations.includes('awsAgency') && (
+              <label>{t.awsAgencyLabel}
+                <input value={f.awsAgency} onChange={(e) => set('awsAgency', e.target.value)} placeholder="Discoverer" maxLength={80} />
+              </label>
+            )}
+            {f.affiliations.includes('atp') && (
               <label>{t.atpPartnersLabel}
                 <input value={f.atpPartners} onChange={(e) => set('atpPartners', e.target.value)} placeholder="Global Knowledge France" maxLength={420} />
                 <span className="small muted">{t.atpPartnersHelp}</span>

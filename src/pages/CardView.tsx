@@ -1,5 +1,5 @@
 import { OpenAvatar } from '../OpenAvatar';
-import { LANGUAGE_NAMES, MODES, MODE_OPTIONS, upcoming } from '../catalog';
+import { affiliationsOf, LANGUAGE_NAMES, MODES, MODE_OPTIONS, upcoming } from '../catalog';
 import type { Card } from '../client';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -17,10 +17,11 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
             {c.linkedin ? <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.displayName}</a> : c.displayName}
           </h3>
           {c.title && <span className="dir-title">{c.title}</span>}
-          {c.affiliation && (
+          {affiliationsOf(c).length > 0 && (
             <span className="small">
-              {t.affiliations[c.affiliation]}
-              {c.affiliation === 'atp' && c.atpPartners?.length ? ` : ${c.atpPartners.join(', ')}` : ''}
+              {affiliationsOf(c).map((a) => t.affiliations[a]
+                + (a === 'atp' && c.atpPartners?.length ? ` : ${c.atpPartners.join(', ')}` : '')
+                + (a === 'awsAgency' && c.awsAgency ? ` : ${c.awsAgency}` : '')).join(' · ')}
             </span>
           )}
           <span className="muted small">{place}</span>

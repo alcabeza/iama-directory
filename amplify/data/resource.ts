@@ -26,8 +26,10 @@ const schema = a.schema({
       delivery: a.json(), // { vilt, viltEquip, ilt, iltAbroad, hybrid, offHours, weekends }
       phone: a.string(),
       title: a.string(),
-      affiliation: a.string(), // independent | atp | aws
+      affiliation: a.string(), // premier statut, gardé pour compatibilité
+      affiliations: a.string().array(), // independent | atp | aws | awsAgency, cumulables
       atpPartners: a.string().array(),
+      awsAgency: a.string(), // agence par laquelle l'AAI travaille pour AWS
       bio: a.string(),
       region: a.string(),
       languages: a.string().array(),

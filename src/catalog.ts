@@ -69,9 +69,12 @@ export function cleanCourse(v: unknown): string | null {
 }
 export const MAX_COURSES = 80;
 
-// Statut de l'AAI : indépendant, salarié d'un Authorized Training Partner, ou salarié d'AWS
-export const AFFILIATIONS = ['independent', 'atp', 'aws'] as const;
+// Statuts de l'AAI, cumulables : indépendant, Authorized Training Partner, salarié d'AWS, freelance pour AWS via une agence
+export const AFFILIATIONS = ['independent', 'atp', 'aws', 'awsAgency'] as const;
 export type Affiliation = (typeof AFFILIATIONS)[number];
+/** Statuts d'une fiche : la liste si elle existe, sinon l'ancien statut unique. */
+export const affiliationsOf = (l: { affiliations?: (string | null)[] | null; affiliation?: string | null }): Affiliation[] =>
+  [...new Set((l.affiliations?.length ? l.affiliations : l.affiliation ? [l.affiliation] : []).filter((a): a is Affiliation => (AFFILIATIONS as readonly string[]).includes(String(a))))];
 export const MAX_PARTNERS = 5;
 export function cleanPartners(v: unknown): string[] {
   const list = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [];

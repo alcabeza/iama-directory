@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { isAmazonEmail, type ReaderLevel, AFFILIATIONS, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -87,7 +87,12 @@ function card(l: Listing, level: ReaderLevel) {
   const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : level === 'peers' ? vis[f] === 'public' || vis[f] === 'peers' : vis[f] !== 'hidden');
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
   for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
-  if (out.affiliation === 'atp' && l.atpPartners?.length) out.atpPartners = l.atpPartners;
+  if (open('affiliation')) {
+    const affs = affiliationsOf({ affiliations: l.affiliations, affiliation: l.affiliation });
+    if (affs.length) { out.affiliations = affs; out.affiliation = affs[0]; }
+    if (affs.includes('atp') && l.atpPartners?.length) out.atpPartners = l.atpPartners;
+    if (affs.includes('awsAgency') && l.awsAgency) out.awsAgency = l.awsAgency;
+  }
   out.slug = l.slug;
   out.editedAt = l.editedAt ?? l.updatedAt;
   out.tier = /champion/i.test(l.badgeName ?? '') ? 'champion' : null;
@@ -164,8 +169,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     delivery: cleanDelivery(typeof input.delivery === 'string' ? JSON.parse(input.delivery) : input.delivery),
     phone: /^[+()\d\s.-]{6,25}$/.test(str(input.phone, 25)) ? str(input.phone, 25) : null,
     title: str(input.title, 200) || null,
-    affiliation: (AFFILIATIONS as readonly string[]).includes(str(input.affiliation)) ? str(input.affiliation) : null,
-    atpPartners: str(input.affiliation) === 'atp' ? cleanPartners(input.atpPartners) : [],
+    ...affiliationFields(input),
     bio: str(input.bio, 1500) || null,
     region: str(input.region, 80) || null,
     languages: pick(input.languages, LANGUAGES),
@@ -181,6 +185,16 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     noindex: !!input.noindex,
     visibility,
     uiLang: input.uiLang === 'en' ? 'en' : 'fr',
+  };
+}
+
+function affiliationFields(input: Record<string, unknown>) {
+  const affs = affiliationsOf({ affiliations: Array.isArray(input.affiliations) ? input.affiliations.map(String) : null, affiliation: str(input.affiliation) || null });
+  return {
+    affiliation: affs[0] ?? null,
+    affiliations: affs,
+    atpPartners: affs.includes('atp') ? cleanPartners(input.atpPartners) : [],
+    awsAgency: affs.includes('awsAgency') ? str(input.awsAgency, 80) || null : null,
   };
 }
 

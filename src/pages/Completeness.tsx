@@ -1,13 +1,13 @@
 import type { Texts } from '../texts';
 
-type F = { title: string; bio: string; photo: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[]; affiliation: string; delivery: Record<string, boolean>; linkedin: string; region: string };
+type F = { title: string; bio: string; photo: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[]; affiliations: string[]; delivery: Record<string, boolean>; linkedin: string; region: string };
 
 // Jauge « fiche complète » : part des rubriques renseignées, et celles qui manquent
 export function Completeness({ f, t }: { f: F; t: Texts }) {
   const items: [keyof Texts['fields'], boolean][] = [
     ['title', !!f.title.trim()], ['bio', f.bio.trim().length >= 80], ['photo', !!f.photo], ['languages', f.languages.length > 0],
     ['domains', f.domains.length > 0], ['courses', f.courses.length > 0], ['certifications', f.certifications.length > 0],
-    ['affiliation', !!f.affiliation], ['delivery', Object.keys(f.delivery).length > 0], ['linkedin', !!f.linkedin], ['region', !!f.region.trim()],
+    ['affiliation', f.affiliations.length > 0], ['delivery', Object.keys(f.delivery).length > 0], ['linkedin', !!f.linkedin], ['region', !!f.region.trim()],
   ];
   const done = items.filter(([, ok]) => ok).length;
   const pct = Math.round((done / items.length) * 100);
