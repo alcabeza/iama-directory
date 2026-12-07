@@ -342,15 +342,15 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
               ))}
             </div>
             <span className="small muted">{t.affiliationsHelp}</span>
-            {f.affiliations.includes('awsAgency') && (
-              <label>{t.awsAgencyLabel}
-                <input value={f.awsAgency} onChange={(e) => set('awsAgency', e.target.value)} placeholder="Discoverer" maxLength={80} />
-              </label>
-            )}
             {f.affiliations.includes('atp') && (
               <label>{t.atpPartnersLabel}
                 <input value={f.atpPartners} onChange={(e) => set('atpPartners', e.target.value)} placeholder="Global Knowledge France" maxLength={420} />
                 <span className="small muted">{t.atpPartnersHelp}</span>
+              </label>
+            )}
+            {f.affiliations.includes('awsAgency') && (
+              <label>{t.awsAgencyLabel}
+                <input value={f.awsAgency} onChange={(e) => set('awsAgency', e.target.value)} placeholder="Discoverer" maxLength={80} />
               </label>
             )}
           </fieldset>
