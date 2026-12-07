@@ -19,7 +19,7 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
           {c.title && <span className="dir-title">{c.title}</span>}
           {affiliationsOf(c).length > 0 && (
             <span className="small">
-              {affiliationsOf(c).map((a) => t.affiliations[a]
+              {affiliationsOf(c).map((a) => (a === 'awsAgency' ? t.awsAgencyShort : t.affiliations[a])
                 + (a === 'atp' && c.atpPartners?.length ? ` : ${c.atpPartners.join(', ')}` : '')
                 + (a === 'awsAgency' && c.awsAgency ? ` : ${c.awsAgency}` : '')).join(' · ')}
             </span>
