@@ -14,7 +14,8 @@ export const COURSES = [
   'Building Streaming Data Analytics Solutions on AWS', 'Data Engineering on AWS', 'Planning and Designing Databases on AWS',
   'Practical Data Science with Amazon SageMaker', 'The Machine Learning Pipeline on AWS', 'MLOps Engineering on AWS',
   'Developing Generative AI Applications on AWS', 'Developing Serverless Solutions on AWS', 'Running Containers on Amazon EKS',
-  'Migrating to AWS', 'AWS Cloud for Finance Professionals', 'AWS Agentic AI Foundations', 'AWS AI Business Strategist',
+  'Migrating to AWS', 'AWS Cloud for Finance Professionals', 'Agentic AI Foundations', 'Building Agentic AI with Amazon Bedrock AgentCore',
+  'Building Advanced Agentic Systems on AWS', 'AWS AI Business Strategist',
 ] as const;
 
 export const CERTIFICATIONS = [
