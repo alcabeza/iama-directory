@@ -1,7 +1,7 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib';
-import { Key } from 'aws-cdk-lib/aws-kms';
+import { Key, KeySpec, KeyUsage } from 'aws-cdk-lib/aws-kms';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { api } from './functions/api/resource';
@@ -41,6 +41,20 @@ for (const fn of [backend.api, backend.recheck]) {
   contactKey.grant(fn.resources.lambda, 'kms:GenerateDataKey', 'kms:Decrypt');
   fn.addEnvironment('KMS_KEY_ID', contactKey.keyArn);
 }
+// Voice of AAI : table des posts, clé HMAC pour relier un post à son auteur sans l'identifier
+const posts = backend.data.resources.tables.Post;
+posts.grantReadWriteData(backend.api.resources.lambda);
+backend.api.addEnvironment('TABLE_POST', posts.tableName);
+const voiceMacKey = new Key(Stack.of(backend.api.resources.lambda), 'VoiceAuthorMacKey', {
+  description: 'Voice of AAI : empreintes HMAC des auteurs et des reactions',
+  keySpec: KeySpec.HMAC_256,
+  keyUsage: KeyUsage.GENERATE_VERIFY_MAC,
+  removalPolicy: RemovalPolicy.RETAIN,
+  pendingWindow: Duration.days(30),
+});
+voiceMacKey.grant(backend.api.resources.lambda, 'kms:GenerateMac');
+backend.api.addEnvironment('KMS_MAC_KEY_ID', voiceMacKey.keyArn);
+backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({ actions: ['cognito-idp:ListUsersInGroup'], resources: [poolArn] }));
 backend.api.addEnvironment('PROFILE_TABLE', PROFILE_TABLE);
 backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({
   actions: ['dynamodb:GetItem'],

@@ -2,7 +2,7 @@
 // Les coordonnées ne sont jamais écrites en clair dans la table : elles sont réunies dans un bloc chiffré,
 // dont la clé de données est elle-même chiffrée par une clé KMS dédiée et liée à l'identifiant de la fiche.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { DecryptCommand, GenerateDataKeyCommand, KMSClient } from '@aws-sdk/client-kms';
+import { DecryptCommand, GenerateDataKeyCommand, GenerateMacCommand, KMSClient } from '@aws-sdk/client-kms';
 
 import { CONTACT_FIELDS } from '../../../src/catalog';
 
@@ -55,4 +55,32 @@ export async function openContacts(l: Record<string, any>): Promise<Partial<Reco
   d.setAAD(Buffer.from(l.id));
   d.setAuthTag(Buffer.from(s.tag, 'base64'));
   return JSON.parse(Buffer.concat([d.update(Buffer.from(s.ct, 'base64')), d.final()]).toString('utf8'));
+}
+
+// ---- Valeurs scellées génériques (auteur des posts Voice of AAI) et empreintes HMAC ----
+
+/** Chiffre un objet JSON, lié à un identifiant (contexte KMS et données authentifiées). */
+export async function sealValue(value: unknown, id: string, purpose: string): Promise<string> {
+  const ctx = { app: 'iama-directory', purpose, id };
+  const dk = await kms.send(new GenerateDataKeyCommand({ KeyId: KEY_ID(), KeySpec: 'AES_256', EncryptionContext: ctx }));
+  const key = Buffer.from(dk.Plaintext!);
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from(`${purpose}:${id}`));
+  const ct = Buffer.concat([c.update(JSON.stringify(value), 'utf8'), c.final()]);
+  key.fill(0);
+  return JSON.stringify({ v: 1, k: Buffer.from(dk.CiphertextBlob!).toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+}
+
+/** Empreinte stable et non réversible d'un identifiant (clé HMAC KMS) : relie un post ou une réaction à son auteur sans révéler qui il est. */
+const macCache = new Map<string, string>();
+export async function mac(value: string): Promise<string> {
+  const hit = macCache.get(value);
+  if (hit) return hit;
+  const k = process.env.KMS_MAC_KEY_ID;
+  if (!k) throw new Error('KMS_MAC_KEY_ID manquant');
+  const r = await kms.send(new GenerateMacCommand({ KeyId: k, MacAlgorithm: 'HMAC_SHA_256', Message: Buffer.from(`iama-voice:${value}`) }));
+  const out = Buffer.from(r.Mac!).toString('base64url');
+  macCache.set(value, out);
+  return out;
 }

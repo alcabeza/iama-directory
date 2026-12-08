@@ -54,6 +54,7 @@ export async function scanAll(): Promise<Listing[]> {
 }
 const byOwner = async (sub: string) => (await scanAll()).find((l) => l.owner === sub) ?? null;
 const getById = async (id: string) => ((await ddb.send(new GetCommand({ TableName: TABLE, Key: { id } }))).Item as Listing) ?? null;
+export const putListing = (l: Listing) => put(l);
 async function put(l: Listing) {
   const now = new Date().toISOString();
   l.createdAt ??= now;
@@ -86,7 +87,7 @@ export function readerLevel(who: Who): Exclude<ReaderLevel, 'public'> {
 
 /** Lecteur de confiance pour les coordonnées : AAI du groupe « aai », dont la propre fiche est vérifiée sur Credly,
  *  et qui n'est pas connecté avec une adresse Amazon. Les autres lecteurs (public, Amazon, administrateur seul) ne les reçoivent jamais. */
-function trustedReader(who: Who, all: Listing[]) {
+export function trustedReader(who: Who, all: Listing[]) {
   if (!(who.groups ?? []).includes(AAI_GROUP)) return false;
   if (isAmazonEmail(String(who.claims?.email ?? ''))) return false;
   const own = all.find((x) => x.owner === who.sub);

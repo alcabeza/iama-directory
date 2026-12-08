@@ -2,6 +2,7 @@ import type { AppSyncResolverEvent } from 'aws-lambda';
 import {
   adminAction, adminList, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
 } from '../shared/listing';
+import { adminVoiceAction, adminVoiceList, voiceCreate, voiceDelete, voiceFeed, voicePost, voiceReact, voiceReport } from '../shared/voice';
 
 export const handler = async (event: AppSyncResolverEvent<Record<string, any>> & { fieldName?: string }) => {
   const a = event.arguments ?? {};
@@ -9,6 +10,16 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
   const who = (event.identity ?? {}) as Who;
   switch (field) {
     case 'publicDirectory': return publicDirectory();
+    case 'publicVoiceFeed': return voiceFeed(null);
+    case 'voiceFeed': return voiceFeed(who);
+    case 'publicVoicePost': return voicePost(String(a.id), null);
+    case 'voicePost': return voicePost(String(a.id), who);
+    case 'voiceCreate': return voiceCreate(who, typeof a.input === 'string' ? JSON.parse(a.input) : a.input ?? {});
+    case 'voiceDelete': return voiceDelete(who, String(a.id));
+    case 'voiceReact': return voiceReact(who, String(a.id), String(a.kind));
+    case 'voiceReport': return voiceReport(who?.sub ? who : null, String(a.id), a.reason, a.contact);
+    case 'adminVoiceList': return adminVoiceList();
+    case 'adminVoiceAction': return adminVoiceAction(String(a.id), String(a.action));
     case 'peerDirectory': return peerDirectory(who);
     case 'publicCard': return publicCardBySlug(String(a.slug));
     case 'publicListing': return listingBySlug(String(a.slug), 'public');

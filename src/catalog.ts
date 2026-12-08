@@ -47,6 +47,10 @@ export const isContactField = (f: string) => (CONTACT_FIELDS as readonly string[
 // Carte de visite publique : éléments que l'AAI choisit d'y mettre (fiche publique et ouverte aux missions uniquement)
 export const PUBLIC_CARD_ITEMS = ['contactEmail', 'phone', 'booking', 'linkedin', 'website'] as const;
 export type PublicCard = { on: boolean; items: string[] };
+// Voice of AAI : thèmes des posts et réactions
+export const VOICE_TAGS = ['pedagogy', 'tools', 'courses', 'certification', 'career', 'ai', 'community', 'other'] as const;
+export const VOICE_REACTIONS = ['useful', 'agree'] as const;
+export const VOICE_LIMITS = { title: 120, body: 4000, perDay: 5 };
 // « Ouvert à » : ce que l'AAI recherche auprès des autres instructeurs
 export const OPEN_TO = ['coTeaching', 'substitute', 'studyBuddy', 'mentoring', 'experience'] as const;
 export type OpenTo = (typeof OPEN_TO)[number];

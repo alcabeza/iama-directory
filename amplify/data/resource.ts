@@ -64,6 +64,29 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.groups([ADMIN])]),
 
+  // Voice of AAI : posts d'AAI vérifiés. Aucun accès direct : tout passe par la Lambda, qui filtre selon le lecteur.
+  Post: a
+    .model({
+      title: a.string(), body: a.string(), tags: a.string().array(), audience: a.string(), // public | aai
+      anonymous: a.boolean(),
+      authorTag: a.string(), // empreinte HMAC de l'auteur (non réversible)
+      authorSealed: a.string(), // identité de l'auteur, chiffrée (KMS)
+      authorListingId: a.string(), authorName: a.string(), // seulement pour un post signé
+      status: a.string(), hiddenReason: a.string(), // published | hidden | removed
+      reactors: a.json(), reports: a.json(), editedAt: a.string(),
+    })
+    .authorization((allow) => [allow.groups([ADMIN])]),
+  publicVoiceFeed: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  voiceFeed: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  publicVoicePost: a.query().arguments({ id: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  voicePost: a.query().arguments({ id: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  voiceCreate: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  voiceDelete: a.mutation().arguments({ id: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  voiceReact: a.mutation().arguments({ id: a.string().required(), kind: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  voiceReport: a.mutation().arguments({ id: a.string().required(), reason: a.string().required(), contact: a.string() }).returns(a.json()).authorization((allow) => [allow.publicApiKey(), allow.authenticated()]).handler(a.handler.function(api)),
+  adminVoiceList: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
+  adminVoiceAction: a.mutation().arguments({ id: a.string().required(), action: a.string().required() }).returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
+
   // Annuaire public : fiches en mode public, champs ouverts au public
   publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   // Annuaire des pairs : AAI vérifiés (groupe aai), administrateur, ou salariés Amazon (@amazon.com) — contrôlé dans la Lambda
