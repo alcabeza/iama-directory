@@ -188,3 +188,4 @@
 .voice-charter { line-height: 1.6; display: grid; gap: .5rem; }
 .voice-admin { margin-top: 2rem; }
 .voice-reports { margin: .25rem 0 0; padding-left: 1.1rem; }
+.voice-hero .btn { align-self: flex-start; justify-self: start; width: auto; }
