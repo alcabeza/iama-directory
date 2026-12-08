@@ -64,6 +64,12 @@ export default function App() {
   };
   useEffect(() => { loadSession(); }, [hash]);
 
+  // Titre de l'onglet : Voice of AAI sur voice.iama.fr et dans la rubrique Voice
+  useEffect(() => {
+    const r = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
+    document.title = VOICE_HOST || r.startsWith('/voice') ? 'Voice of AAI · IAMA' : 'iama Directory · IAMA';
+  }, [hash]);
+
   if (session === undefined) return null;
 
   const raw = hash.replace(/^#/, '').split('?')[0] || '/';
