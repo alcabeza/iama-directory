@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, VIS_FIELDS, type Mode, type Vis, type VisField,
+  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, VIS_FIELDS, isContactField, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -47,7 +47,9 @@ async function toAvatar(file: File): Promise<string> {
 /** Aperçu calculé dans le navigateur avec les mêmes règles que le serveur. */
 function previewCard(f: Form, level: 'public' | 'peers' | 'amazon'): Card {
   const v = f.visibility;
-  const open = (k: VisField) => (level === 'public' ? v[k] === 'public' : level === 'peers' ? v[k] === 'public' || v[k] === 'peers' : v[k] !== 'hidden');
+  const open = (k: VisField) => isContactField(k)
+    ? level === 'peers' && (v[k] === 'peers' || v[k] === 'public')
+    : (level === 'public' ? v[k] === 'public' : level === 'peers' ? v[k] === 'public' || v[k] === 'peers' : v[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
     availability: f.availability, openTo: f.openTo, contactEmail: f.contactEmail || null, phone: f.phone || null, signal: f.signal || null, whatsapp: f.whatsapp || null, telegram: f.telegram || null, booking: f.booking || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliations[0] ?? null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
@@ -432,12 +434,13 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
               ))}
             </div>
             <p className="small muted">{t.alwaysShown}</p>
+            <p className="small contact-guarantee">🔒 {t.contactGuarantee}</p>
             <div className="vis-table">
               {VIS_FIELDS.map((k) => (
                 <label key={k} className="vis-row">
                   <span>{t.fields[k]}</span>
-                  <select value={f.visibility[k]} onChange={(e) => set('visibility', { ...f.visibility, [k]: e.target.value as Vis })}>
-                    {levels.map((v) => <option key={v} value={v}>{t.levels[v]}</option>)}
+                  <select value={isContactField(k) ? (['public', 'peers'].includes(f.visibility[k]) ? 'peers' : 'hidden') : f.visibility[k]} onChange={(e) => set('visibility', { ...f.visibility, [k]: e.target.value as Vis })}>
+                    {(isContactField(k) ? (['peers', 'hidden'] as Vis[]) : levels).map((v) => <option key={v} value={v}>{isContactField(k) && v === 'peers' ? t.contactPeers : t.levels[v]}</option>)}
                   </select>
                 </label>
               ))}

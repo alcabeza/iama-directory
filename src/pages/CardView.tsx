@@ -1,6 +1,7 @@
 import { OpenAvatar } from '../OpenAvatar';
 import { affiliationsOf, LANGUAGE_NAMES, MODES, MODE_OPTIONS, OPEN_TO, signalLink, telegramLink, upcoming, whatsappLink } from '../catalog';
 import type { Card } from '../client';
+import { downloadVcard, hasContactCard } from '../vcard';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
 
@@ -89,6 +90,9 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
       )}
       {c.website && (
         <p className="small"><a href={c.website} target="_blank" rel="noopener noreferrer">{c.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></p>
+      )}
+      {peerView && c.id !== 'preview' && c.availability !== 'closed' && hasContactCard(c) && (c.contactEmail || c.phone || c.signal || c.whatsapp || c.telegram || c.booking) && (
+        <p className="small"><button type="button" className="btn link" title={t.addContactHelp} onClick={() => downloadVcard(c)}>＋ {t.addContact}</button></p>
       )}
       <div className="dir-card-foot small muted">
         {c.editedAt && <span>{t.updatedOn(fmtDate(c.editedAt, lang))}</span>}

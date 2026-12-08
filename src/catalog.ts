@@ -41,6 +41,9 @@ export const COUNTRIES = (
 
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
 export const VIS_FIELDS = ['availability', 'openTo', 'contactEmail', 'phone', 'signal', 'whatsapp', 'telegram', 'booking', 'delivery', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+// Coordonnées : chiffrées côté serveur, visibles des seuls AAI vérifiés (jamais du public ni d'Amazon)
+export const CONTACT_FIELDS = ['contactEmail', 'phone', 'signal', 'whatsapp', 'telegram', 'booking'] as const;
+export const isContactField = (f: string) => (CONTACT_FIELDS as readonly string[]).includes(f);
 // « Ouvert à » : ce que l'AAI recherche auprès des autres instructeurs
 export const OPEN_TO = ['coTeaching', 'substitute', 'studyBuddy', 'mentoring', 'experience'] as const;
 export type OpenTo = (typeof OPEN_TO)[number];

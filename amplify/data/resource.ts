@@ -29,6 +29,7 @@ const schema = a.schema({
       whatsapp: a.string(), // numéro WhatsApp
       telegram: a.string(), // nom d'utilisateur Telegram
       booking: a.string(), // lien de prise de rendez-vous
+      sealed: a.string(), // coordonnées chiffrées (KMS + AES-256-GCM), jamais en clair
       openTo: a.string().array(), // coTeaching | substitute | studyBuddy | mentoring | experience
       title: a.string(),
       affiliation: a.string(), // premier statut, gardé pour compatibilité

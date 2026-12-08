@@ -11,7 +11,7 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
     case 'publicDirectory': return publicDirectory();
     case 'peerDirectory': return peerDirectory(who);
     case 'publicListing': return listingBySlug(String(a.slug), 'public');
-    case 'peerListing': return listingBySlug(String(a.slug), readerLevel(who));
+    case 'peerListing': return listingBySlug(String(a.slug), readerLevel(who), who);
     case 'register': return register(a.input);
     case 'getMyListing': return getMyListing(who);
     case 'saveMyListing': return saveMyListing(who, a.input);

@@ -1,6 +1,7 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
-import { Tags } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib';
+import { Key } from 'aws-cdk-lib/aws-kms';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { api } from './functions/api/resource';
@@ -28,6 +29,17 @@ for (const fn of [backend.api, backend.recheck]) {
   }));
   // E-mails (badge à revérifier, badge expiré) depuis le domaine vérifié iama.fr
   lambda.addToRolePolicy(new PolicyStatement({ actions: ['ses:SendEmail'], resources: [`arn:aws:ses:${backend.stack.region}:${backend.stack.account}:identity/iama.fr`] }));
+}
+// Clé KMS dédiée au chiffrement applicatif des coordonnées (rotation annuelle, conservée si la pile est supprimée)
+const contactKey = new Key(Stack.of(backend.api.resources.lambda), 'DirectoryContactKey', {
+  description: 'iama Directory : chiffrement applicatif des coordonnees des fiches',
+  enableKeyRotation: true,
+  removalPolicy: RemovalPolicy.RETAIN,
+  pendingWindow: Duration.days(30),
+});
+for (const fn of [backend.api, backend.recheck]) {
+  contactKey.grant(fn.resources.lambda, 'kms:GenerateDataKey', 'kms:Decrypt');
+  fn.addEnvironment('KMS_KEY_ID', contactKey.keyArn);
 }
 backend.api.addEnvironment('PROFILE_TABLE', PROFILE_TABLE);
 backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({

@@ -8,6 +8,7 @@ import {
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { OPEN_TO, affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
+import { SENSITIVE, openContacts, sealContacts } from './seal';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
 const cognito = new CognitoIdentityProviderClient({});
@@ -58,6 +59,8 @@ async function put(l: Listing) {
   l.createdAt ??= now;
   l.updatedAt = now;
   l.__typename = 'Listing';
+  // Coordonnées : jamais écrites en clair
+  await sealContacts(l);
   await ddb.send(new PutCommand({ TableName: TABLE, Item: l }));
 }
 
@@ -81,12 +84,25 @@ export function readerLevel(who: Who): Exclude<ReaderLevel, 'public'> {
   throw new Error('Unauthorized');
 }
 
-function card(l: Listing, level: ReaderLevel) {
+/** Lecteur de confiance pour les coordonnées : AAI du groupe « aai », dont la propre fiche est vérifiée sur Credly,
+ *  et qui n'est pas connecté avec une adresse Amazon. Les autres lecteurs (public, Amazon, administrateur seul) ne les reçoivent jamais. */
+function trustedReader(who: Who, all: Listing[]) {
+  if (!(who.groups ?? []).includes(AAI_GROUP)) return false;
+  if (isAmazonEmail(String(who.claims?.email ?? ''))) return false;
+  const own = all.find((x) => x.owner === who.sub);
+  return !!own && own.status === 'verified';
+}
+// Visibilité d'une coordonnée : uniquement « pairs » ou « masqué » (« public » devient « pairs », « Amazon » devient « masqué »)
+const contactVis = (v: Vis): Vis => (v === 'public' || v === 'peers' ? 'peers' : 'hidden');
+
+function card(l: Listing, level: ReaderLevel, contacts: Record<string, string> | null = null) {
   const vis = visOf(l);
   l = { ...l, availability: l.availability ?? (l.openToWork ? 'open' : 'contact') };
   const open = (f: VisField) => (level === 'public' ? vis[f] === 'public' : level === 'peers' ? vis[f] === 'public' || vis[f] === 'peers' : vis[f] !== 'hidden');
   const out: Record<string, unknown> = { id: l.id, displayName: l.displayName, country: l.country, verifiedAt: l.verifiedAt, mode: l.mode };
-  for (const f of VIS_FIELDS) if (open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
+  for (const f of VIS_FIELDS) if (!(SENSITIVE as readonly string[]).includes(f) && open(f) && l[f] != null && l[f] !== '' && l[f] !== false) out[f] = l[f];
+  // Coordonnées : seulement pour un lecteur de confiance, et si l'AAI les montre aux pairs
+  if (contacts) for (const f of SENSITIVE) if (contactVis(vis[f]) === 'peers' && contacts[f]) out[f] = contacts[f];
   if (open('affiliation')) {
     const affs = affiliationsOf({ affiliations: l.affiliations, affiliation: l.affiliation });
     if (affs.length) { out.affiliations = affs; out.affiliation = affs[0]; }
@@ -110,14 +126,18 @@ export async function publicDirectory() {
 }
 export async function peerDirectory(who: Who) {
   const level = readerLevel(who);
-  return (await scanAll()).filter(shown).map((l) => card(l, level));
+  const all = await scanAll();
+  const trusted = trustedReader(who, all);
+  return Promise.all(all.filter(shown).map(async (l) => card(l, level, trusted ? await openContacts(l) : null)));
 }
 
-export async function listingBySlug(slug: string, level: ReaderLevel) {
-  const l = (await scanAll()).find((x) => x.slug === slug);
+export async function listingBySlug(slug: string, level: ReaderLevel, who?: Who) {
+  const all = await scanAll();
+  const l = all.find((x) => x.slug === slug);
   if (!l || !shown(l)) return null;
   if (level === 'public' && l.mode !== 'public') return { peersOnly: true };
-  return card(l, level);
+  const trusted = level !== 'public' && !!who && trustedReader(who, all);
+  return card(l, level, trusted ? await openContacts(l) : null);
 }
 
 async function uniqueSlug(name: string, selfId: string) {
@@ -129,11 +149,12 @@ async function uniqueSlug(name: string, selfId: string) {
 }
 
 // ---- Fiche de l'utilisateur connecté ----
-function mine(l: Listing | null) {
+async function mine(l: Listing | null) {
   if (!l) return null;
+  const contacts = await openContacts(l);
   l = { ...l, availability: l.availability ?? (l.openToWork ? 'open' : 'contact') };
-  const { email: _e, username: _u, __typename: _t, hidden, ...rest } = l;
-  return { ...rest, visibility: visOf(l), hiddenByAdmin: !!hidden };
+  const { email: _e, username: _u, __typename: _t, sealed: _s, hidden, ...rest } = l;
+  return { ...rest, ...contacts, visibility: visOf(l), hiddenByAdmin: !!hidden };
 }
 
 async function trainerProfile(sub: string) {
@@ -145,7 +166,7 @@ async function trainerProfile(sub: string) {
 
 export async function getMyListing(who: Who) {
   if (!who.sub) throw new Error('Non connecté');
-  return { listing: mine(await byOwner(who.sub)), prefill: await trainerProfile(who.sub) };
+  return { listing: await mine(await byOwner(who.sub)), prefill: await trainerProfile(who.sub) };
 }
 
 /** Champs modifiables, validés contre les listes fermées. En mode « pairs », aucun champ n'est public. */
@@ -157,6 +178,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     let v = (rawVis as Record<string, unknown>)[f] as Vis;
     if (!['public', 'peers', 'amazon', 'hidden'].includes(v)) v = (prev ? visOf(prev)[f] : DEFAULT_VIS[f]);
     if (mode === 'peers' && v === 'public') v = 'peers';
+    if ((SENSITIVE as readonly string[]).includes(f)) v = contactVis(v);
     visibility[f] = v;
   }
   const photo = str(input.photo, 400_000);
@@ -252,7 +274,7 @@ export async function saveMyListing(who: Who, raw: unknown) {
   if (!l.slug || (prev && prev.displayName !== fields.displayName)) l.slug = await uniqueSlug(fields.displayName, l.id);
   await put(l);
   await setAai(who.username, l.status === 'verified');
-  return { ok: true, listing: mine(l) };
+  return { ok: true, listing: await mine(l) };
 }
 
 const profileOrBadgeIsProfile = (u: string) => /credly\.com\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?users\//i.test(u);
@@ -266,7 +288,7 @@ export async function recheckMyBadge(who: Who) {
   if (!(c.note === 'unreadable' && l.status === 'verified')) applyCheck(l, c);
   await put(l);
   await setAai(who.username, l.status === 'verified');
-  return { ok: true, listing: mine(l) };
+  return { ok: true, listing: await mine(l) };
 }
 
 export async function setAvailability(who: Who, value: string) {
@@ -277,7 +299,7 @@ export async function setAvailability(who: Who, value: string) {
   l.openToWork = null;
   l.editedAt = new Date().toISOString();
   await put(l);
-  return { ok: true, listing: mine(l) };
+  return { ok: true, listing: await mine(l) };
 }
 
 export async function deleteMyListing(who: Who) {
@@ -377,7 +399,8 @@ async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en', amazo
 
 // ---- Administration ----
 export async function adminList() {
-  return (await scanAll()).map(({ photo, __typename, ...l }) => ({ ...l, hasPhoto: !!photo }));
+  // Les coordonnées (chiffrées) ne sont jamais renvoyées à l'administration
+  return (await scanAll()).map(({ photo, __typename, sealed, contactEmail, phone, signal, whatsapp, telegram, booking, ...l }) => ({ ...l, hasPhoto: !!photo }));
 }
 
 export async function adminAction(id: string, action: string) {
