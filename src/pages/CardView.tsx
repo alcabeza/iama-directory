@@ -1,5 +1,5 @@
 import { OpenAvatar } from '../OpenAvatar';
-import { affiliationsOf, LANGUAGE_NAMES, MODES, MODE_OPTIONS, upcoming } from '../catalog';
+import { affiliationsOf, LANGUAGE_NAMES, MODES, MODE_OPTIONS, OPEN_TO, signalLink, telegramLink, upcoming, whatsappLink } from '../catalog';
 import type { Card } from '../client';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -30,6 +30,9 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
         {peerView && c.mode !== 'public' && <span className="badge closed">{t.peersOnly}</span>}
       </div>
       {c.bio && <p className="dir-bio small">{c.bio}</p>}
+      {(c.openTo?.length ?? 0) > 0 && (
+        <p className="small"><strong>{t.fields.openTo} :</strong> {OPEN_TO.filter((o) => c.openTo!.includes(o)).map((o) => t.openTo[o]).join(' · ')}</p>
+      )}
       {upcoming(c.unavailable).length > 0 && (
         <p className="small unavail">{t.unavailableShort}{' '}{upcoming(c.unavailable).map((p) => fmtPeriod(p, lang) + (p.note ? ` (${p.note})` : '')).join(' ; ')}</p>
       )}
@@ -63,6 +66,16 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
           {c.contactEmail && <a href={`mailto:${c.contactEmail}`}>{c.contactEmail}</a>}
           {c.contactEmail && c.phone && ' · '}
           {c.phone && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`}>{c.phone}</a>}
+        </p>
+      )}
+      {(c.signal || c.whatsapp || c.telegram || c.booking) && c.availability !== 'closed' && (
+        <p className="small contact-apps">
+          {[
+            c.signal && <a key="s" href={signalLink(c.signal)} target="_blank" rel="noopener noreferrer">Signal</a>,
+            c.whatsapp && <a key="w" href={whatsappLink(c.whatsapp)} target="_blank" rel="noopener noreferrer">WhatsApp</a>,
+            c.telegram && <a key="t" href={telegramLink(c.telegram)} target="_blank" rel="noopener noreferrer">Telegram</a>,
+            c.booking && <a key="b" href={c.booking} target="_blank" rel="noopener noreferrer">{t.bookingLink}</a>,
+          ].filter(Boolean).flatMap((el, i) => (i ? [' · ', el] : [el]))}
         </p>
       )}
       {(c.specialties?.length ?? 0) > 0 && (

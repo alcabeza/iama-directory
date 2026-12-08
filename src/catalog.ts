@@ -40,7 +40,14 @@ export const COUNTRIES = (
 ).split(' ');
 
 // Champs dont l'AAI règle la visibilité. Nom et pays : toujours visibles des pairs, publics en mode public.
-export const VIS_FIELDS = ['availability', 'contactEmail', 'phone', 'delivery', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+export const VIS_FIELDS = ['availability', 'openTo', 'contactEmail', 'phone', 'signal', 'whatsapp', 'telegram', 'booking', 'delivery', 'title', 'bio', 'affiliation', 'region', 'languages', 'domains', 'courses', 'certifications', 'linkedin', 'website', 'photo'] as const;
+// « Ouvert à » : ce que l'AAI recherche auprès des autres instructeurs
+export const OPEN_TO = ['coTeaching', 'substitute', 'studyBuddy', 'mentoring', 'experience'] as const;
+export type OpenTo = (typeof OPEN_TO)[number];
+// Canaux de messagerie : liens ouverts dans l'application concernée
+export const signalLink = (v: string) => /^[+\d][\d\s().-]+$/.test(v) ? `https://signal.me/#p/${v.replace(/[^+\d]/g, '')}` : `https://signal.me/#u/${v}`;
+export const whatsappLink = (v: string) => `https://wa.me/${v.replace(/\D/g, '')}`;
+export const telegramLink = (v: string) => `https://t.me/${v.replace(/^@/, '')}`;
 export type VisField = (typeof VIS_FIELDS)[number];
 export type Vis = 'public' | 'peers' | 'amazon' | 'hidden';
 // Niveau du lecteur : public < pairs AAI < Amazon (adresse @amazon.com vérifiée) ; un champ « amazon » n'est vu que d'Amazon
@@ -49,7 +56,7 @@ export const isAmazonEmail = (e: string | null | undefined) => /@amazon\.com$/i.
 export type Mode = 'peers' | 'public';
 
 export const DEFAULT_VIS: Record<VisField, Vis> = {
-  availability: 'peers', contactEmail: 'hidden', phone: 'hidden', delivery: 'peers', title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
+  availability: 'peers', openTo: 'peers', contactEmail: 'hidden', phone: 'hidden', signal: 'hidden', whatsapp: 'hidden', telegram: 'hidden', booking: 'hidden', delivery: 'peers', title: 'peers', bio: 'peers', affiliation: 'peers', region: 'peers', languages: 'peers', domains: 'peers', courses: 'peers', certifications: 'peers',
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
 

@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { OPEN_TO, affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
@@ -100,7 +100,7 @@ function card(l: Listing, level: ReaderLevel) {
   if (open('certifications') && l.specialties?.length) { out.specialties = l.specialties; out.knowledgeCount = l.knowledgeCount ?? 0; }
   if (open('availability')) { const u = upcoming(l.unavailable); if (u.length) out.unavailable = u; }
   // « Ne pas contacter » : aucune coordonnée n'est envoyée
-  if (l.availability === 'closed') { delete out.contactEmail; delete out.phone; }
+  if (l.availability === 'closed') { for (const k of ['contactEmail', 'phone', 'signal', 'whatsapp', 'telegram', 'booking']) delete out[k]; }
   return out;
 }
 const shown = (l: Listing) => l.status === 'verified' && !l.hidden;
@@ -168,6 +168,11 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     unavailable: cleanPeriods(input.unavailable),
     delivery: cleanDelivery(typeof input.delivery === 'string' ? JSON.parse(input.delivery) : input.delivery),
     phone: /^[+()\d\s.-]{6,25}$/.test(str(input.phone, 25)) ? str(input.phone, 25) : null,
+    signal: /^([+()\d\s.-]{6,25}|[A-Za-z][A-Za-z0-9_]{2,31}\.\d{2,9})$/.test(str(input.signal, 40)) ? str(input.signal, 40) : null,
+    whatsapp: /^\+?[()\d\s.-]{6,25}$/.test(str(input.whatsapp, 25)) ? str(input.whatsapp, 25) : null,
+    telegram: /^@?[A-Za-z][A-Za-z0-9_]{4,31}$/.test(str(input.telegram, 33)) ? str(input.telegram, 33).replace(/^@?/, '@') : null,
+    booking: url(input.booking) || null,
+    openTo: pick(input.openTo, OPEN_TO),
     title: str(input.title, 200) || null,
     ...affiliationFields(input),
     bio: str(input.bio, 1500) || null,

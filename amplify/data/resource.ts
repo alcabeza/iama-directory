@@ -25,6 +25,11 @@ const schema = a.schema({
       contactEmail: a.string(),
       delivery: a.json(), // { vilt, viltEquip, ilt, iltAbroad, hybrid, offHours, weekends }
       phone: a.string(),
+      signal: a.string(), // numéro ou nom d'utilisateur Signal
+      whatsapp: a.string(), // numéro WhatsApp
+      telegram: a.string(), // nom d'utilisateur Telegram
+      booking: a.string(), // lien de prise de rendez-vous
+      openTo: a.string().array(), // coTeaching | substitute | studyBuddy | mentoring | experience
       title: a.string(),
       affiliation: a.string(), // premier statut, gardé pour compatibilité
       affiliations: a.string().array(), // independent | atp | aws | awsAgency, cumulables

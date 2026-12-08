@@ -25,6 +25,11 @@ export type Card = {
   contactEmail?: string | null;
   delivery?: import('./catalog').Delivery | null;
   phone?: string | null;
+  signal?: string | null;
+  whatsapp?: string | null;
+  telegram?: string | null;
+  booking?: string | null;
+  openTo?: string[];
   title?: string | null;
   affiliation?: string | null;
   affiliations?: string[] | null;

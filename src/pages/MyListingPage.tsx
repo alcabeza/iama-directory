@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, VIS_FIELDS, type Mode, type Vis, type VisField,
+  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, VIS_FIELDS, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -16,17 +16,17 @@ import { Completeness } from './Completeness';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliations: Affiliation[]; atpPartners: string; awsAgency: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; signal: string; whatsapp: string; telegram: string; booking: string; openTo: string[]; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliations: Affiliation[]; atpPartners: string; awsAgency: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  availability: 'contact', contactEmail: '', phone: '', delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliations: [], atpPartners: '', awsAgency: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  availability: 'contact', contactEmail: '', phone: '', signal: '', whatsapp: '', telegram: '', booking: '', openTo: [], delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliations: [], atpPartners: '', awsAgency: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliations: affiliationsOf(l), atpPartners: (l.atpPartners ?? []).join(', '), awsAgency: l.awsAgency ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', signal: l.signal ?? '', whatsapp: l.whatsapp ?? '', telegram: l.telegram ?? '', booking: l.booking ?? '', openTo: l.openTo ?? [], delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliations: affiliationsOf(l), atpPartners: (l.atpPartners ?? []).join(', '), awsAgency: l.awsAgency ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -50,7 +50,7 @@ function previewCard(f: Form, level: 'public' | 'peers' | 'amazon'): Card {
   const open = (k: VisField) => (level === 'public' ? v[k] === 'public' : level === 'peers' ? v[k] === 'public' || v[k] === 'peers' : v[k] !== 'hidden');
   const c: Card = { id: 'preview', displayName: f.displayName || '—', country: f.country, verifiedAt: new Date().toISOString(), mode: f.mode };
   const val: Record<VisField, unknown> = {
-    availability: f.availability, contactEmail: f.contactEmail || null, phone: f.phone || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliations[0] ?? null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
+    availability: f.availability, openTo: f.openTo, contactEmail: f.contactEmail || null, phone: f.phone || null, signal: f.signal || null, whatsapp: f.whatsapp || null, telegram: f.telegram || null, booking: f.booking || null, delivery: Object.keys(f.delivery).length ? f.delivery : null, title: f.title || null, bio: f.bio || null, affiliation: f.affiliations[0] ?? null, region: f.region || null, languages: f.languages, domains: f.domains, courses: f.courses, certifications: f.certifications,
     linkedin: f.linkedin || null, website: f.website || null, photo: f.photo || null,
   };
   for (const k of VIS_FIELDS) if (open(k)) (c as any)[k] = val[k];
@@ -397,7 +397,14 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             <label className="grow">{t.fields.contactEmail}<input type="email" value={f.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} /></label>
             <label className="grow">{t.fields.phone}<input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+33 6 12 34 56 78" /></label>
           </div>
+          <div className="form inline tight">
+            <label className="grow">{t.fields.signal}<input value={f.signal} onChange={(e) => set('signal', e.target.value)} placeholder={t.signalPlaceholder} /></label>
+            <label className="grow">{t.fields.whatsapp}<input type="tel" value={f.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} placeholder="+33 6 12 34 56 78" /></label>
+            <label className="grow">{t.fields.telegram}<input value={f.telegram} onChange={(e) => set('telegram', e.target.value)} placeholder="@nom" /></label>
+          </div>
+          <label>{t.fields.booking}<input type="url" placeholder="https://calendly.com/…" value={f.booking} onChange={(e) => set('booking', e.target.value)} /></label>
           <p className="small muted">{t.contactHelp}</p>
+          <Multi label={t.fields.openTo} options={OPEN_TO} value={f.openTo} onChange={(v) => set('openTo', v)} name={(o) => t.openTo[o] ?? o} note={t.openToHelp} />
           <div className="photo-row">
             <Avatar name={f.displayName || '?'} photo={f.photo || null} size={56} />
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; try { set('photo', await toAvatar(file)); } catch { setError(t.photoBad); } }} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { client, errText, parseJson, publicClient, type Card } from '../client';
-import { DOMAINS, LANGUAGE_NAMES, hasSchedule, isAmazonEmail } from '../catalog';
+import { DOMAINS, LANGUAGE_NAMES, OPEN_TO, hasSchedule, isAmazonEmail } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
@@ -23,6 +23,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
   const [course, setCourse] = useState('');
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [mode, setMode] = useState('');
+  const [openTo, setOpenTo] = useState('');
   const [view, setView] = useState<'list' | 'map'>('list');
 
   useEffect(() => {
@@ -46,8 +47,10 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
     (!domain || c.domains?.includes(domain)) &&
     (!course || c.courses?.includes(course)) &&
     (!onlyOpen || c.availability === 'open') &&
+    (!openTo || c.openTo?.includes(openTo)) &&
     (!mode || (mode === 'offHours' ? hasSchedule(c.delivery, 'OffHours') : mode === 'weekends' ? hasSchedule(c.delivery, 'Weekends') : !!c.delivery?.[mode])));
-  const filtered = !!(q || country || language || domain || course || onlyOpen || mode);
+  const filtered = !!(q || country || language || domain || course || onlyOpen || mode || openTo);
+  const openToOptions = OPEN_TO.filter((o) => list.some((c) => c.openTo?.includes(o)));
 
   return (
     <main className="page">
@@ -88,8 +91,14 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
           <option value="">{t.allModes}</option>
           {(['vilt', 'ilt', 'iltAbroad', 'hybrid', 'offHours', 'weekends'] as const).map((k) => <option key={k} value={k}>{t.modeFilter[k]}</option>)}
         </select>
+        {openToOptions.length > 0 && (
+          <select aria-label={t.allOpenTo} value={openTo} onChange={(e) => setOpenTo(e.target.value)}>
+            <option value="">{t.allOpenTo}</option>
+            {openToOptions.map((o) => <option key={o} value={o}>{t.openTo[o]}</option>)}
+          </select>
+        )}
         <label className="open-filter"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> {t.onlyOpen}{list.some((c) => c.availability === 'open') ? ` (${list.filter((c) => c.availability === 'open').length})` : ''}</label>
-        {filtered && <button className="btn link" onClick={() => { setQ(''); setCountry(''); setLanguage(''); setDomain(''); setCourse(''); setOnlyOpen(false); setMode(''); }}>{t.reset}</button>}
+        {filtered && <button className="btn link" onClick={() => { setQ(''); setCountry(''); setLanguage(''); setDomain(''); setCourse(''); setOnlyOpen(false); setMode(''); setOpenTo(''); }}>{t.reset}</button>}
       </div>
 
       {error && <p className="error">{error}</p>}
