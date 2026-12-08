@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { DeleteCommand, GetCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { CognitoIdentityProviderClient, ListUsersInGroupCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { VOICE_LIMITS, VOICE_REACTIONS, VOICE_TAGS } from '../../../src/catalog';
+import { TranslateClient, TranslateTextCommand } from '@aws-sdk/client-translate';
+import { VOICE_LANGS, VOICE_LIMITS, VOICE_REACTIONS, VOICE_TAGS } from '../../../src/catalog';
 import { ddb, scanAll, trustedReader, putListing, type Listing, type Who } from './listing';
 import { mac, sealValue } from './seal';
 
@@ -12,6 +13,12 @@ const TABLE = process.env.TABLE_POST!;
 const POOL = process.env.USER_POOL_ID!;
 const ses = new SESv2Client({});
 const cognito = new CognitoIdentityProviderClient({});
+// Traduction dans la région de Paris : les textes ne quittent pas la région
+const translator = new TranslateClient({});
+async function toEnglish(text: string, lang: string) {
+  const r = await translator.send(new TranslateTextCommand({ Text: text, SourceLanguageCode: lang, TargetLanguageCode: 'en' }));
+  return r.TranslatedText ?? '';
+}
 const SITE = 'https://voice.iama.fr';
 const FROM = 'Voice of AAI <no-reply@iama.fr>';
 // Masquage automatique en attente de revue : 3 signalements d'AAI distincts, ou 5 signalements au total
@@ -56,7 +63,7 @@ function view(p: Post, me: string | null, listings: Listing[] | null) {
     author = { anonymous: false, name: l?.displayName ?? p.authorName, slug: l && l.status === 'verified' && !l.hidden ? l.slug : null };
   }
   return {
-    id: p.id, title: p.title, body: p.body, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
+    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
     author, reactions: counts, myReaction: me ? p.reactors?.[me] ?? null : null, mine: !!me && p.authorTag === me,
   };
 }
@@ -94,9 +101,15 @@ export async function voiceCreate(who: Who, raw: Record<string, unknown>) {
   const since = Date.now() - 24 * 3600 * 1000;
   if ((await scanPosts()).filter((p) => p.authorTag === tag && Date.parse(p.createdAt) > since).length >= VOICE_LIMITS.perDay) return { ok: false, reason: 'rate' };
   const anonymous = raw.anonymous === true;
+  const lang = (VOICE_LANGS as readonly string[]).includes(String(raw.lang)) ? String(raw.lang) : 'en';
+  // Version anglaise automatique ; en cas d'échec, le post est publié dans sa langue d'origine seulement
+  let titleEn: string | null = null, bodyEn: string | null = null;
+  if (lang !== 'en') {
+    try { [titleEn, bodyEn] = await Promise.all([toEnglish(title, lang), toEnglish(body, lang)]); } catch { titleEn = bodyEn = null; }
+  }
   const id = randomUUID();
   const p: Post = {
-    id, title, body,
+    id, title, body, lang, titleEn, bodyEn,
     tags: Array.isArray(raw.tags) ? [...new Set(raw.tags.filter((x): x is string => (VOICE_TAGS as readonly string[]).includes(String(x))))].slice(0, 3) : [],
     audience: raw.audience === 'public' ? 'public' : 'aai',
     anonymous,
@@ -181,7 +194,7 @@ export async function adminVoiceAction(id: string, action: string) {
   switch (action) {
     case 'hide': p.status = 'hidden'; p.hiddenReason = 'admin'; break;
     case 'publish': p.status = 'published'; p.hiddenReason = null; p.reports = []; break;
-    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; break;
+    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; break;
     default: throw new Error('action');
   }
   await savePost(p);

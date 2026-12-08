@@ -157,3 +157,34 @@
 .warn-msg { color: #b45309; margin: 0; }
 .contact-guarantee { margin: .25rem 0 .5rem; }
 .public-card-box code { word-break: break-all; font-size: .8rem; }
+
+/* Voice of AAI */
+.voice .voice-hero { text-align: left; }
+.voice-tools { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; margin: 1rem 0; }
+.voice-read { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; }
+.voice-feed { display: grid; gap: 1rem; }
+.voice-post { border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; background: var(--card, transparent); display: grid; gap: .6rem; }
+.voice-head { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; }
+.voice-author { display: grid; gap: .1rem; }
+.voice-anon { font-weight: 600; }
+.voice-aud { font-size: .75rem; border-radius: 999px; padding: .15rem .6rem; border: 1px solid var(--line); white-space: nowrap; }
+.voice-aud.aai { border-color: #f28c28; color: #f28c28; }
+.voice-title { font-size: 1.15rem; margin: 0; }
+.voice-title a { color: inherit; text-decoration: none; }
+.voice-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.voice-lang { margin: 0; }
+.voice-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.voice-reacts { display: flex; gap: .5rem; }
+.voice-react { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 999px; padding: .25rem .75rem; cursor: pointer; font-size: .85rem; }
+.voice-react span { opacity: .7; margin-left: .25rem; }
+.voice-react.on { border-color: #f28c28; color: #f28c28; }
+.voice-react:disabled { cursor: default; opacity: .75; }
+.voice-actions { display: flex; gap: .75rem; }
+.voice-report { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding-top: .75rem; }
+.voice-report textarea, .voice-report input { width: 100%; }
+.voice-composer { display: grid; gap: .75rem; margin: 1rem 0; }
+.voice-choice { display: grid; gap: .5rem; border: 0; padding: 0; }
+.voice-count { margin: -.5rem 0 0; text-align: right; }
+.voice-charter { line-height: 1.6; display: grid; gap: .5rem; }
+.voice-admin { margin-top: 2rem; }
+.voice-reports { margin: .25rem 0 0; padding-left: 1.1rem; }

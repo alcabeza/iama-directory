@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-kms": "^3.1186.0",
+    "@aws-sdk/client-translate": "^3.1186.0",
     "aws-amplify": "^6.15.9",
     "leaflet": "1.9",
     "qrcode": "^1.5.4",

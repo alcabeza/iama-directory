@@ -67,7 +67,8 @@ const schema = a.schema({
   // Voice of AAI : posts d'AAI vérifiés. Aucun accès direct : tout passe par la Lambda, qui filtre selon le lecteur.
   Post: a
     .model({
-      title: a.string(), body: a.string(), tags: a.string().array(), audience: a.string(), // public | aai
+      title: a.string(), body: a.string(), lang: a.string(), titleEn: a.string(), bodyEn: a.string(), // texte d'origine et version anglaise automatique
+      tags: a.string().array(), audience: a.string(), // public | aai
       anonymous: a.boolean(),
       authorTag: a.string(), // empreinte HMAC de l'auteur (non réversible)
       authorSealed: a.string(), // identité de l'auteur, chiffrée (KMS)

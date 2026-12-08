@@ -51,6 +51,8 @@ export type PublicCard = { on: boolean; items: string[] };
 export const VOICE_TAGS = ['pedagogy', 'tools', 'courses', 'certification', 'career', 'ai', 'community', 'other'] as const;
 export const VOICE_REACTIONS = ['useful', 'agree'] as const;
 export const VOICE_LIMITS = { title: 120, body: 4000, perDay: 5 };
+// Langues de rédaction (codes Amazon Translate) : une version anglaise est produite automatiquement
+export const VOICE_LANGS = ['en', 'fr', 'es', 'pt', 'it', 'de', 'nl', 'pl', 'tr', 'ar', 'ja', 'ko'] as const;
 // « Ouvert à » : ce que l'AAI recherche auprès des autres instructeurs
 export const OPEN_TO = ['coTeaching', 'substitute', 'studyBuddy', 'mentoring', 'experience'] as const;
 export type OpenTo = (typeof OPEN_TO)[number];

@@ -55,6 +55,8 @@ const voiceMacKey = new Key(Stack.of(backend.api.resources.lambda), 'VoiceAuthor
 voiceMacKey.grant(backend.api.resources.lambda, 'kms:GenerateMac');
 backend.api.addEnvironment('KMS_MAC_KEY_ID', voiceMacKey.keyArn);
 backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({ actions: ['cognito-idp:ListUsersInGroup'], resources: [poolArn] }));
+// Version anglaise automatique des posts (Amazon Translate, région de Paris)
+backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({ actions: ['translate:TranslateText'], resources: ['*'] }));
 backend.api.addEnvironment('PROFILE_TABLE', PROFILE_TABLE);
 backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({
   actions: ['dynamodb:GetItem'],

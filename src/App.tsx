@@ -16,6 +16,11 @@ import Register from './pages/Register';
 import MyListingPage from './pages/MyListingPage';
 import Admin from './pages/Admin';
 import ListingPage from './pages/ListingPage';
+import VoicePage, { VoiceCharter } from './pages/VoicePage';
+import { voiceTexts } from './voiceTexts';
+
+// voice.iama.fr : même application, ouverte directement sur Voice of AAI
+const VOICE_HOST = /^voice\./.test(window.location.hostname);
 
 function useHash() {
   const [hash, setHash] = useState(window.location.hash || '#/');
@@ -61,7 +66,8 @@ export default function App() {
 
   if (session === undefined) return null;
 
-  const route = hash.replace(/^#/, '').split('?')[0] || '/';
+  const raw = hash.replace(/^#/, '').split('?')[0] || '/';
+  const route = VOICE_HOST && raw === '/' ? '/voice' : raw;
   const needsAuth = route === '/login' || route === '/me' || route === '/admin';
 
   // Connexion : module commun d'iama.fr ; une fois connecté, retour vers la page demandée
@@ -69,7 +75,7 @@ export default function App() {
     return (
       <>
         <AuthGate>
-          {() => <AfterLogin onDone={() => { if (route === '/login') window.location.hash = '#/me'; loadSession(true); }} />}
+          {() => <AfterLogin onDone={() => { if (route === '/login') window.location.hash = VOICE_HOST ? '#/voice' : '#/me'; loadSession(true); }} />}
         </AuthGate>
         <Footer />
       </>
@@ -86,11 +92,12 @@ export default function App() {
   return (
     <>
       <Header
-        title={t.space}
+        title={VOICE_HOST || route.startsWith('/voice') ? voiceTexts[lang].name : t.space}
         right={
           <>
             <nav className="dir-nav" aria-label={t.app}>
-              {nav('/', t.directory)}
+              {nav(VOICE_HOST ? '/directory' : '/', t.directory)}
+              {nav('/voice', voiceTexts[lang].nav)}
               {session && !amazonOnly && nav('/me', t.myListing)}
               {isAdmin && nav('/admin', t.admin)}
             </nav>
@@ -117,7 +124,11 @@ export default function App() {
           </>
         }
       />
-      {route.startsWith('/aai/') ? (
+      {route === '/voice/charter' ? (
+        <VoiceCharter lang={lang} />
+      ) : route === '/voice' || route.startsWith('/voice/') ? (
+        <VoicePage key={route} lang={lang} session={session ?? null} postId={route.startsWith('/voice/') ? decodeURIComponent(route.slice(7)) : undefined} />
+      ) : route.startsWith('/aai/') ? (
         <ListingPage slug={decodeURIComponent(route.slice(5))} t={t} lang={lang} session={session ?? null} />
       ) : route === '/register' ? (
         <Register t={t} lang={lang} />
