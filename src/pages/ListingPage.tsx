@@ -5,6 +5,7 @@ import type { Texts } from '../texts';
 import type { Session } from '../App';
 import { CardView } from './CardView';
 import { isAmazonEmail } from '../catalog';
+import { downloadPublicCard } from '../vcard';
 
 // Fiche seule, à l'adresse #/aai/<slug> : ce que voit ce lecteur (visiteur ou AAI connecté)
 export default function ListingPage({ slug, t, lang, session }: { slug: string; t: Texts; lang: Lang; session: Session }) {
@@ -21,6 +22,10 @@ export default function ListingPage({ slug, t, lang, session }: { slug: string; 
       if (d?.peersOnly) { setPeersOnly(true); setCard(null); } else setCard(d ?? null);
     })().catch((e) => { setError(errText(e) || t.error); setCard(null); });
   }, [slug, peer]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lien direct …/#/aai/<slug>?card=1 : télécharge la carte de visite publique
+  useEffect(() => {
+    if (card?.hasPublicCard && /[?&]card=1\b/.test(window.location.hash)) downloadPublicCard(slug);
+  }, [card]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <main className="page narrow">

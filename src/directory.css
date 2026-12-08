@@ -151,3 +151,9 @@
 .view-switch { border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); }
 .view-switch button { color: var(--ink); background: transparent; }
 .view-switch button.on { background: var(--orange); color: #111; }
+
+/* Carte de visite publique et garantie sur les coordonnées */
+.public-card-box { border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem; margin: .75rem 0; display: grid; gap: .5rem; }
+.warn-msg { color: #b45309; margin: 0; }
+.contact-guarantee { margin: .25rem 0 .5rem; }
+.public-card-box code { word-break: break-all; font-size: .8rem; }

@@ -44,6 +44,9 @@ export const VIS_FIELDS = ['availability', 'openTo', 'contactEmail', 'phone', 's
 // Coordonnées : chiffrées côté serveur, visibles des seuls AAI vérifiés (jamais du public ni d'Amazon)
 export const CONTACT_FIELDS = ['contactEmail', 'phone', 'signal', 'whatsapp', 'telegram', 'booking'] as const;
 export const isContactField = (f: string) => (CONTACT_FIELDS as readonly string[]).includes(f);
+// Carte de visite publique : éléments que l'AAI choisit d'y mettre (fiche publique et ouverte aux missions uniquement)
+export const PUBLIC_CARD_ITEMS = ['contactEmail', 'phone', 'booking', 'linkedin', 'website'] as const;
+export type PublicCard = { on: boolean; items: string[] };
 // « Ouvert à » : ce que l'AAI recherche auprès des autres instructeurs
 export const OPEN_TO = ['coTeaching', 'substitute', 'studyBuddy', 'mentoring', 'experience'] as const;
 export type OpenTo = (typeof OPEN_TO)[number];

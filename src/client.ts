@@ -30,6 +30,7 @@ export type Card = {
   telegram?: string | null;
   booking?: string | null;
   openTo?: string[];
+  hasPublicCard?: boolean;
   title?: string | null;
   affiliation?: string | null;
   affiliations?: string[] | null;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, VIS_FIELDS, isContactField, type Mode, type Vis, type VisField,
+  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, PUBLIC_CARD_ITEMS, type PublicCard, VIS_FIELDS, isContactField, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -16,17 +16,17 @@ import { Completeness } from './Completeness';
 type Prefill = { displayName?: string | null; linkedin?: string | null; certifications?: string[] | null; photo?: string | null } | null;
 
 type Form = {
-  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; signal: string; whatsapp: string; telegram: string; booking: string; openTo: string[]; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliations: Affiliation[]; atpPartners: string; awsAgency: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
+  availability: 'open' | 'contact' | 'closed'; contactEmail: string; phone: string; signal: string; whatsapp: string; telegram: string; booking: string; openTo: string[]; publicCard: PublicCard; delivery: Delivery; unavailable: Period[]; displayName: string; title: string; bio: string; affiliations: Affiliation[]; atpPartners: string; awsAgency: string; country: string; region: string; languages: string[]; domains: string[]; courses: string[]; certifications: string[];
   linkedin: string; website: string; photo: string; badgeUrl: string; approvedCourses: string[] | null; approvedAt: string; mode: Mode; noindex: boolean; visibility: Record<VisField, Vis>;
 };
 
 const empty: Form = {
-  availability: 'contact', contactEmail: '', phone: '', signal: '', whatsapp: '', telegram: '', booking: '', openTo: [], delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliations: [], atpPartners: '', awsAgency: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
+  availability: 'contact', contactEmail: '', phone: '', signal: '', whatsapp: '', telegram: '', booking: '', openTo: [], publicCard: { on: false, items: ['contactEmail', 'booking', 'linkedin', 'website'] }, delivery: {}, unavailable: [], displayName: '', title: '', bio: '', affiliations: [], atpPartners: '', awsAgency: '', country: 'FR', region: '', languages: [], domains: [], courses: [], certifications: [], linkedin: '', website: '',
   photo: '', badgeUrl: '', approvedCourses: null, approvedAt: '', mode: 'peers', noindex: true, visibility: { ...DEFAULT_VIS },
 };
 
 const fromListing = (l: MyListing): Form => ({
-  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', signal: l.signal ?? '', whatsapp: l.whatsapp ?? '', telegram: l.telegram ?? '', booking: l.booking ?? '', openTo: l.openTo ?? [], delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliations: affiliationsOf(l), atpPartners: (l.atpPartners ?? []).join(', '), awsAgency: l.awsAgency ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
+  availability: l.availability ?? 'contact', contactEmail: l.contactEmail ?? '', phone: l.phone ?? '', signal: l.signal ?? '', whatsapp: l.whatsapp ?? '', telegram: l.telegram ?? '', booking: l.booking ?? '', openTo: l.openTo ?? [], publicCard: (l as any).publicCard ?? { on: false, items: ['contactEmail', 'booking', 'linkedin', 'website'] }, delivery: l.delivery ?? {}, unavailable: l.unavailable ?? [], displayName: l.displayName ?? '', title: l.title ?? '', bio: l.bio ?? '', affiliations: affiliationsOf(l), atpPartners: (l.atpPartners ?? []).join(', '), awsAgency: l.awsAgency ?? '', country: l.country ?? 'FR', region: l.region ?? '', languages: l.languages ?? [], domains: l.domains ?? [],
   courses: l.courses ?? [], certifications: l.certifications ?? [], linkedin: l.linkedin ?? '', website: l.website ?? '', photo: l.photo ?? '',
   badgeUrl: l.badgeUrl ?? '', approvedCourses: l.approvedCourses?.length ? l.approvedCourses : null, approvedAt: l.approvedAt ?? '', mode: l.mode === 'public' ? 'public' : 'peers', noindex: l.noindex !== false, visibility: { ...DEFAULT_VIS, ...l.visibility },
 });
@@ -445,6 +445,27 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
                 </label>
               ))}
             </div>
+            {f.mode === 'public' && (
+              <div className="public-card-box">
+                <label className="check"><input type="checkbox" checked={f.publicCard.on} onChange={(e) => set('publicCard', { ...f.publicCard, on: e.target.checked })} /> <span><strong>{t.publicCardOn}</strong></span></label>
+                <p className="small muted">{t.publicCardText}</p>
+                {f.publicCard.on && (
+                  <>
+                    <div className="multi-grid">
+                      {PUBLIC_CARD_ITEMS.map((k) => (
+                        <label key={k} className={`multi-opt ${f.publicCard.items.includes(k) ? 'on' : ''}`}>
+                          <input type="checkbox" checked={f.publicCard.items.includes(k)} onChange={(e) => set('publicCard', { ...f.publicCard, items: e.target.checked ? [...f.publicCard.items, k] : f.publicCard.items.filter((x) => x !== k) })} />
+                          {t.fields[k]}
+                        </label>
+                      ))}
+                    </div>
+                    {f.publicCard.items.some((k) => isContactField(k)) && <p className="small warn-msg">⚠ {t.publicCardWarning}</p>}
+                    {f.availability !== 'open' && <p className="small muted">{t.publicCardNeedsOpen}</p>}
+                    {listing?.slug && <p className="small">{t.publicCardLink} <code>{`https://directory.iama.fr/#/aai/${listing.slug}?card=1`}</code></p>}
+                  </>
+                )}
+              </div>
+            )}
             {f.mode === 'public' && (
               <label className="check"><input type="checkbox" checked={f.noindex} onChange={(e) => set('noindex', e.target.checked)} /> <span>{t.noindex}</span></label>
             )}

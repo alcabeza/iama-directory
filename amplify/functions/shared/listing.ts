@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { OPEN_TO, affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { OPEN_TO, PUBLIC_CARD_ITEMS, affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 import { SENSITIVE, openContacts, sealContacts } from './seal';
 
@@ -110,6 +110,7 @@ function card(l: Listing, level: ReaderLevel, contacts: Record<string, string> |
     if (affs.includes('awsAgency') && l.awsAgency) out.awsAgency = l.awsAgency;
   }
   out.slug = l.slug;
+  if (publicCardReady(l)) out.hasPublicCard = true;
   out.editedAt = l.editedAt ?? l.updatedAt;
   out.tier = /champion/i.test(l.badgeName ?? '') ? 'champion' : null;
   // Badges vérifiés sur Credly : visibles comme les certifications ; périodes : comme la disponibilité
@@ -120,6 +121,26 @@ function card(l: Listing, level: ReaderLevel, contacts: Record<string, string> |
   return out;
 }
 const shown = (l: Listing) => l.status === 'verified' && !l.hidden;
+const publicCardOf = (l: Listing): { on: boolean; items: string[] } => {
+  const p = typeof l.publicCard === 'string' ? JSON.parse(l.publicCard) : l.publicCard ?? {};
+  return { on: !!p.on, items: Array.isArray(p.items) ? p.items.filter((x: string) => (PUBLIC_CARD_ITEMS as readonly string[]).includes(x)) : [] };
+};
+// La carte publique n'existe que pour une fiche vérifiée, publique et « Ouvert aux missions »
+const publicCardReady = (l: Listing) => shown(l) && l.mode === 'public' && l.availability === 'open' && publicCardOf(l).on;
+
+/** Contenu de la carte de visite publique : identité, et seulement les coordonnées que l'AAI a choisi d'y mettre. */
+export async function publicCardBySlug(slug: string) {
+  const l = (await scanAll()).find((x) => x.slug === slug);
+  if (!l || !publicCardReady(l)) return null;
+  const { items } = publicCardOf(l);
+  const contacts = await openContacts(l);
+  const out: Record<string, unknown> = { displayName: l.displayName, title: l.title ?? null, region: l.region ?? null, country: l.country, slug: l.slug };
+  for (const k of items) {
+    const v = (SENSITIVE as readonly string[]).includes(k) ? (contacts as Record<string, string>)[k] : l[k];
+    if (v) out[k] = v;
+  }
+  return out;
+}
 
 export async function publicDirectory() {
   return (await scanAll()).filter((l) => shown(l) && l.mode === 'public').map((l) => card(l, 'public'));
@@ -195,6 +216,7 @@ function clean(input: Record<string, unknown>, prev: Listing | null) {
     telegram: /^@?[A-Za-z][A-Za-z0-9_]{4,31}$/.test(str(input.telegram, 33)) ? str(input.telegram, 33).replace(/^@?/, '@') : null,
     booking: url(input.booking) || null,
     openTo: pick(input.openTo, OPEN_TO),
+    publicCard: { on: !!(input.publicCard as any)?.on && mode === 'public', items: pick((input.publicCard as any)?.items, PUBLIC_CARD_ITEMS) },
     title: str(input.title, 200) || null,
     ...affiliationFields(input),
     bio: str(input.bio, 1500) || null,

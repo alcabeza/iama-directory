@@ -1,6 +1,6 @@
 import type { AppSyncResolverEvent } from 'aws-lambda';
 import {
-  adminAction, adminList, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
+  adminAction, adminList, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
 } from '../shared/listing';
 
 export const handler = async (event: AppSyncResolverEvent<Record<string, any>> & { fieldName?: string }) => {
@@ -10,6 +10,7 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
   switch (field) {
     case 'publicDirectory': return publicDirectory();
     case 'peerDirectory': return peerDirectory(who);
+    case 'publicCard': return publicCardBySlug(String(a.slug));
     case 'publicListing': return listingBySlug(String(a.slug), 'public');
     case 'peerListing': return listingBySlug(String(a.slug), readerLevel(who), who);
     case 'register': return register(a.input);

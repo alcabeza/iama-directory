@@ -29,6 +29,7 @@ const schema = a.schema({
       whatsapp: a.string(), // numéro WhatsApp
       telegram: a.string(), // nom d'utilisateur Telegram
       booking: a.string(), // lien de prise de rendez-vous
+      publicCard: a.json(), // { on, items } : carte de visite publique choisie par l'AAI
       sealed: a.string(), // coordonnées chiffrées (KMS + AES-256-GCM), jamais en clair
       openTo: a.string().array(), // coTeaching | substitute | studyBuddy | mentoring | experience
       title: a.string(),
@@ -67,6 +68,8 @@ const schema = a.schema({
   publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   // Annuaire des pairs : AAI vérifiés (groupe aai), administrateur, ou salariés Amazon (@amazon.com) — contrôlé dans la Lambda
   publicListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  // Carte de visite publique (vCard) : fiche publique, ouverte aux missions, carte activée par l'AAI
+  publicCard: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   peerListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
   peerDirectory: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
   // Inscription : vérification du badge puis création du compte dans le pool partagé
