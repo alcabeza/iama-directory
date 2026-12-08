@@ -1,6 +1,14 @@
 import { signalLink, telegramLink, whatsappLink } from './catalog';
 import { errText, parseJson, publicClient, type Card } from './client';
 
+// Titre limité à 120 caractères, coupé proprement au dernier séparateur (•, ·, |, -, virgule) qui tient
+function shortTitle(t: string, max = 120) {
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const i = Math.max(...[' • ', ' · ', ' | ', ' - ', ' – ', ', '].map((sep) => cut.lastIndexOf(sep)));
+  return (i > 20 ? cut.slice(0, i) : cut.slice(0, cut.lastIndexOf(' ') > 20 ? cut.lastIndexOf(' ') : max)).trim();
+}
+
 // Carte de visite vCard 3.0 : reconnue par iOS, Android, Outlook et Gmail
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 
@@ -13,7 +21,7 @@ export function vcard(c: Card): string {
   const last = parts.length > 1 ? parts.slice(1).join(' ') : '';
   const first = parts[0] ?? '';
   const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${esc(c.displayName)}`, `N:${esc(last)};${esc(first)};;;`];
-  if (c.title) lines.push(`TITLE:${esc(c.title.slice(0, 120))}`);
+  if (c.title) lines.push(`TITLE:${esc(shortTitle(c.title))}`);
   if (c.region || c.country) {
     let country = c.country ?? '';
     try { country = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }).of(country) ?? country; } catch { /* code pays brut */ }
