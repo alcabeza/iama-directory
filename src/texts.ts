@@ -152,7 +152,7 @@ const fr = {
   aaiChoose: 'Choisir le fichier JSON',
   aaiWhat: 'Nom, pays, statut et partenaire ATP, cours habilités, domaines et certifications.',
   aaiSteps: [
-    'Installez l’extension Chrome « AAI Instructor Report » (une seule fois).',
+    'Installez l’extension « AAI Instructor Report » (Chrome, Edge, Firefox…) (une seule fois).',
     'Connectez-vous au portail des AAI (portal.aai.aws.training) et ouvrez votre tableau de bord.',
     'Dans l’extension, exportez votre rapport au format JSON.',
     'Ici, cliquez sur « Choisir le fichier JSON » : votre fiche est préremplie. Relisez, corrigez, puis « Enregistrer ».',
@@ -363,7 +363,7 @@ const en: Texts = {
   aaiChoose: 'Choose the JSON file',
   aaiWhat: 'Name, country, status and ATP partner, approved courses, domains and certifications.',
   aaiSteps: [
-    'Install the “AAI Instructor Report” Chrome extension (once).',
+    'Install the “AAI Instructor Report” extension (Chrome, Edge, Firefox…) (once).',
     'Sign in to the AAI portal (portal.aai.aws.training) and open your dashboard.',
     'In the extension, export your report as JSON.',
     'Here, click “Choose the JSON file”: your listing is filled in. Review, correct, then “Save”.',

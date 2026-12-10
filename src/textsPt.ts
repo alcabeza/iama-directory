@@ -147,7 +147,7 @@ export const pt: Texts = {
   aaiChoose: 'Escolher o arquivo JSON',
   aaiWhat: 'Nome, país, status e parceiro ATP, cursos aprovados, áreas e certificações.',
   aaiSteps: [
-    'Instale a extensão do Chrome "AAI Instructor Report" (uma única vez).',
+    'Instale a extensão "AAI Instructor Report" (Chrome, Edge, Firefox…) (uma única vez).',
     'Entre no portal AAI (portal.aai.aws.training) e abra o seu painel.',
     'Na extensão, exporte o seu relatório em JSON.',
     'Aqui, clique em "Escolher o arquivo JSON": seu perfil é preenchido. Revise, corrija e depois clique em "Salvar".',

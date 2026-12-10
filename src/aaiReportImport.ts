@@ -1,4 +1,4 @@
-// Import du fichier JSON exporté par l'extension Chrome « AAI Instructor Report » (portail des AAI).
+// Import du fichier JSON exporté par l'extension « AAI Instructor Report » (Chrome, Edge, Firefox) (portail des AAI).
 // Le fichier est lu dans le navigateur : il n'est jamais envoyé au serveur. On n'en garde que ce qui sert
 // à la fiche (nom, pays, cours habilités, domaines, certifications) ; indicateurs, sessions et notes restent de côté.
 

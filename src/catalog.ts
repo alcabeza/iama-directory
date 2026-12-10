@@ -27,7 +27,7 @@ export const COURSES = [
 ] as const;
 
 export const CERTIFICATIONS = [
-  'Cloud Practitioner', 'AI Practitioner', 'Solutions Architect – Associate', 'Developer – Associate', 'CloudOps Engineer – Associate',
+  'Cloud Practitioner', 'AI Practitioner', 'Solutions Architect – Associate', 'Developer – Associate', 'CloudOps Engineer – Associate', 'SysOps Administrator – Associate',
   'Data Engineer – Associate', 'Machine Learning Engineer – Associate', 'Solutions Architect – Professional', 'DevOps Engineer – Professional',
   'Generative AI Developer – Professional', 'Advanced Networking – Specialty', 'Security – Specialty', 'Machine Learning – Specialty',
 ] as const;
@@ -80,9 +80,10 @@ export const DEFAULT_VIS: Record<VisField, Vis> = {
   linkedin: 'hidden', website: 'hidden', photo: 'hidden',
 };
 
-// « AWS Certified Solutions Architect - Professional » → « Solutions Architect – Professional » ; ancien nom SysOps → CloudOps
+// « AWS Certified Solutions Architect - Professional » → « Solutions Architect – Professional »
+// SysOps Administrator reste une certification à part : un badge SysOps encore valide s'affiche à côté de CloudOps
 const certKey = (s: string) => s.replace(/^AWS Certified\s+/i, '').replace(/^'+/, '').replace(/\s+[-–—]\s+/g, ' – ').replace(/\s+/g, ' ').trim().toLowerCase();
-const CERT_ALIASES: Record<string, string> = { 'sysops administrator – associate': 'CloudOps Engineer – Associate' };
+const CERT_ALIASES: Record<string, string> = {};
 export function matchCertification(name: string): string | null {
   const k = certKey(name);
   return CERTIFICATIONS.find((c) => certKey(c) === k) ?? CERT_ALIASES[k] ?? null;
