@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { client, errText, parseJson, type Card, type MyListing } from '../client';
 import {
-  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, PUBLIC_CARD_ITEMS, type PublicCard, VIS_FIELDS, isContactField, type Mode, type Vis, type VisField,
+  type Affiliation, AFFILIATIONS, affiliationsOf, type Delivery, type DeliveryKey, type Period, MAX_PERIODS, MODES, MODE_OPTIONS, CERTIFICATIONS, COUNTRIES, COURSES, DEFAULT_VIS, DOMAINS, domainLabel, LANGUAGE_NAMES, LANGUAGES, OPEN_TO, PUBLIC_CARD_ITEMS, type PublicCard, VIS_FIELDS, isContactField, type Mode, type Vis, type VisField,
 } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
@@ -372,7 +372,7 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
             ))}
           </fieldset>
           <Multi label={t.fields.languages} options={LANGUAGES} value={f.languages} onChange={(v) => set('languages', v)} name={(o) => LANGUAGE_NAMES[o]?.[lang] ?? o} />
-          <Multi label={t.fields.domains} options={DOMAINS} value={f.domains} onChange={(v) => set('domains', v)} />
+          <Multi label={t.fields.domains} options={DOMAINS} name={(d) => domainLabel(d, lang)} value={f.domains} onChange={(v) => set('domains', v)} />
           <Multi
             label={t.fields.courses}
             options={f.approvedCourses

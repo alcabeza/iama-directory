@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { client, errText, parseJson, publicClient, type Card } from '../client';
-import { DOMAINS, LANGUAGE_NAMES, OPEN_TO, hasSchedule, isAmazonEmail } from '../catalog';
+import { DOMAINS, domainLabel, LANGUAGE_NAMES, OPEN_TO, hasSchedule, isAmazonEmail } from '../catalog';
 import type { Lang } from '../i18n';
 import { countryName, type Texts } from '../texts';
 import type { Session } from '../App';
@@ -81,7 +81,7 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
         </select>
         <select aria-label={t.allDomains} value={domain} onChange={(e) => setDomain(e.target.value)}>
           <option value="">{t.allDomains}</option>
-          {domains.map((d) => <option key={d} value={d}>{d}</option>)}
+          {domains.map((d) => <option key={d} value={d}>{domainLabel(d, lang)}</option>)}
         </select>
         <select aria-label={t.allCourses} value={course} onChange={(e) => setCourse(e.target.value)}>
           <option value="">{t.allCourses}</option>

@@ -6,6 +6,14 @@ export const DOMAINS = [
   'Data & Analytics', 'Databases', 'Machine Learning', 'Generative AI', 'Migration', 'Business',
 ] as const;
 
+// Domaines affichés en portugais (les valeurs enregistrées restent en anglais)
+const DOMAIN_PT: Record<string, string> = {
+  'Cloud foundations': 'Fundamentos de nuvem', Architecture: 'Arquitetura', Operations: 'Operações', Developer: 'Desenvolvimento',
+  DevOps: 'DevOps', Security: 'Segurança', Networking: 'Redes', 'Data & Analytics': 'Dados e análise', Databases: 'Bancos de dados',
+  'Machine Learning': 'Machine Learning', 'Generative AI': 'IA generativa', Migration: 'Migração', Business: 'Negócios',
+};
+export const domainLabel = (d: string, lang: string) => (lang === 'pt' ? DOMAIN_PT[d] ?? d : d);
+
 export const COURSES = [
   'AWS Cloud Practitioner Essentials', 'AWS Technical Essentials', 'AWS Generative AI Essentials', 'AWS AI Practitioner Essentials',
   'Architecting on AWS', 'Advanced Architecting on AWS', 'Cloud Operations on AWS', 'Developing on AWS', 'Advanced Developing on AWS',

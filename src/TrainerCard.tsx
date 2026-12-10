@@ -27,14 +27,14 @@ export function Avatar({ name, photo, size = 52 }: { name: string; photo?: strin
   );
 }
 
-export function TrainerCard({ trainer, lang }: { trainer: PublicTrainer; lang: 'fr' | 'en' }) {
+export function TrainerCard({ trainer, lang }: { trainer: PublicTrainer; lang: 'fr' | 'en' | 'pt' }) {
   const certs = (trainer.certifications ?? []).filter(Boolean) as string[];
   const role = [trainer.title, trainer.organization].filter(Boolean).join(' · ');
   return (
     <div className="trainer-card">
       <Avatar name={trainer.displayName} photo={trainer.photo} size={60} />
       <div className="trainer-card-body">
-        <span className="eyebrow">{lang === 'en' ? 'Your trainer' : 'Votre formateur'}</span>
+        <span className="eyebrow">{lang === 'en' ? 'Your trainer' : lang === 'pt' ? 'Seu instrutor' : 'Votre formateur'}</span>
         <strong className="trainer-name">
           {trainer.linkedin ? (
             <a href={trainer.linkedin} target="_blank" rel="noopener noreferrer">

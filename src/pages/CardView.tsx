@@ -1,5 +1,5 @@
 import { OpenAvatar } from '../OpenAvatar';
-import { affiliationsOf, LANGUAGE_NAMES, MODES, MODE_OPTIONS, OPEN_TO, signalLink, telegramLink, upcoming, whatsappLink } from '../catalog';
+import { affiliationsOf, domainLabel, LANGUAGE_NAMES, MODES, MODE_OPTIONS, OPEN_TO, signalLink, telegramLink, upcoming, whatsappLink } from '../catalog';
 import type { Card } from '../client';
 import { downloadPublicCard, downloadVcard, hasContactCard } from '../vcard';
 import type { Lang } from '../i18n';
@@ -48,7 +48,7 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
       )}
       {langs.length > 0 && <p className="small"><strong>{t.fields.languages} :</strong> {langs.join(', ')}</p>}
       {(c.domains?.length ?? 0) > 0 && (
-        <div className="chips">{c.domains!.map((d) => <span key={d} className="chip">{d}</span>)}</div>
+        <div className="chips">{c.domains!.map((d) => <span key={d} className="chip">{domainLabel(d, lang)}</span>)}</div>
       )}
       {(c.courses?.length ?? 0) > 0 && (
         <details className="small">
