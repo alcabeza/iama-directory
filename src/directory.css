@@ -189,3 +189,10 @@
 .voice-admin { margin-top: 2rem; }
 .voice-reports { margin: .25rem 0 0; padding-left: 1.1rem; }
 .voice-hero .btn { align-self: flex-start; justify-self: start; width: auto; }
+
+/* Membres fondateurs */
+.founder-tag { font-size: .75rem; font-weight: 700; color: var(--orange-dark, #b86e00); }
+[data-theme='dark'] .founder-tag { color: var(--orange, #f5a623); }
+.founder-counter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 4px; }
+.founder-bar { flex: 0 0 160px; height: 8px; border-radius: 4px; background: var(--border, #d8dde6); overflow: hidden; }
+.founder-bar > span { display: block; height: 100%; background: var(--orange, #f5a623); }

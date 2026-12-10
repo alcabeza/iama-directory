@@ -1,6 +1,6 @@
 import type { AppSyncResolverEvent } from 'aws-lambda';
 import {
-  adminAction, adminList, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
+  adminAction, adminList, founderStats, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
 } from '../shared/listing';
 import { adminVoiceAction, adminVoiceList, voiceCreate, voiceDelete, voiceFeed, voicePost, voiceReact, voiceReport } from '../shared/voice';
 
@@ -10,6 +10,7 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
   const who = (event.identity ?? {}) as Who;
   switch (field) {
     case 'publicDirectory': return publicDirectory();
+    case 'founderStats': return founderStats();
     case 'publicVoiceFeed': return voiceFeed(null);
     case 'voiceFeed': return voiceFeed(who);
     case 'publicVoicePost': return voicePost(String(a.id), null);

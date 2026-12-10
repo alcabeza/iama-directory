@@ -1,12 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import {
   AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminGetUserCommand, AdminRemoveUserFromGroupCommand,
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
-import { OPEN_TO, PUBLIC_CARD_ITEMS, affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
+import { FOUNDER_LIMIT, OPEN_TO, PUBLIC_CARD_ITEMS, affiliationsOf, isAmazonEmail, type ReaderLevel, AVAILABILITIES, CERTIFICATIONS, cleanDelivery, cleanPeriods, slugify, upcoming, COUNTRIES, DEFAULT_VIS, cleanPartners, MAX_COURSES, cleanCourse, DOMAINS, LANGUAGES, VIS_FIELDS, type Vis, type VisField } from '../../../src/catalog';
 import { checkBadge, type BadgeCheck } from './credly';
 import { SENSITIVE, openContacts, sealContacts } from './seal';
 
@@ -52,6 +52,28 @@ export async function scanAll(): Promise<Listing[]> {
   } while (ExclusiveStartKey);
   return out;
 }
+/** Membres fondateurs : numérote les AAI vérifiés pas encore numérotés, dans l'ordre d'inscription, jusqu'à FOUNDER_LIMIT.
+ *  Le numéro est écrit seul (sans toucher aux dates de la fiche) et n'est jamais retiré. */
+export async function assignFounders(all: Listing[]) {
+  let max = Math.max(0, ...all.map((l) => Number(l.founderNo) || 0));
+  if (max >= FOUNDER_LIMIT) return;
+  const todo = all.filter((l) => l.status === 'verified' && !l.founderNo && l.displayName)
+    .sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')));
+  for (const l of todo) {
+    if (max >= FOUNDER_LIMIT) break;
+    const n = max + 1;
+    try {
+      await ddb.send(new UpdateCommand({ TableName: TABLE, Key: { id: l.id }, UpdateExpression: 'SET founderNo = :n', ConditionExpression: 'attribute_not_exists(founderNo)', ExpressionAttributeValues: { ':n': n } }));
+      l.founderNo = n; max = n;
+    } catch { /* déjà numéroté entre-temps */ }
+  }
+}
+export async function founderStats() {
+  const all = await scanAll();
+  await assignFounders(all);
+  return { count: all.filter((l) => l.founderNo).length, limit: FOUNDER_LIMIT };
+}
+
 const byOwner = async (sub: string) => (await scanAll()).find((l) => l.owner === sub) ?? null;
 const getById = async (id: string) => ((await ddb.send(new GetCommand({ TableName: TABLE, Key: { id } }))).Item as Listing) ?? null;
 export const putListing = (l: Listing) => put(l);
@@ -114,6 +136,7 @@ function card(l: Listing, level: ReaderLevel, contacts: Record<string, string> |
   if (publicCardReady(l)) out.hasPublicCard = true;
   out.editedAt = l.editedAt ?? l.updatedAt;
   out.tier = /champion/i.test(l.badgeName ?? '') ? 'champion' : null;
+  if (l.founderNo) out.founderNo = l.founderNo;
   // Badges vérifiés sur Credly : visibles comme les certifications ; périodes : comme la disponibilité
   if (open('certifications') && l.specialties?.length) { out.specialties = l.specialties; out.knowledgeCount = l.knowledgeCount ?? 0; }
   if (open('availability')) { const u = upcoming(l.unavailable); if (u.length) out.unavailable = u; }
@@ -144,11 +167,14 @@ export async function publicCardBySlug(slug: string) {
 }
 
 export async function publicDirectory() {
-  return (await scanAll()).filter((l) => shown(l) && l.mode === 'public').map((l) => card(l, 'public'));
+  const all = await scanAll();
+  await assignFounders(all);
+  return all.filter((l) => shown(l) && l.mode === 'public').map((l) => card(l, 'public'));
 }
 export async function peerDirectory(who: Who) {
   const level = readerLevel(who);
   const all = await scanAll();
+  await assignFounders(all);
   const trusted = trustedReader(who, all);
   return Promise.all(all.filter(shown).map(async (l) => card(l, level, trusted ? await openContacts(l) : null)));
 }
@@ -297,6 +323,7 @@ export async function saveMyListing(who: Who, raw: unknown) {
   if (!l.slug || (prev && prev.displayName !== fields.displayName)) l.slug = await uniqueSlug(fields.displayName, l.id);
   await put(l);
   await setAai(who.username, l.status === 'verified');
+  if (l.status === 'verified' && !l.founderNo) { const all = await scanAll(); await assignFounders(all); l.founderNo = all.find((x) => x.id === l.id)?.founderNo; }
   return { ok: true, listing: await mine(l) };
 }
 
@@ -311,6 +338,7 @@ export async function recheckMyBadge(who: Who) {
   if (!(c.note === 'unreadable' && l.status === 'verified')) applyCheck(l, c);
   await put(l);
   await setAai(who.username, l.status === 'verified');
+  if (l.status === 'verified' && !l.founderNo) { const all = await scanAll(); await assignFounders(all); l.founderNo = all.find((x) => x.id === l.id)?.founderNo; }
   return { ok: true, listing: await mine(l) };
 }
 

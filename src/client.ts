@@ -14,6 +14,7 @@ export type Card = {
   slug?: string;
   editedAt?: string | null;
   tier?: 'champion' | null;
+  founderNo?: number;
   specialties?: import('./catalog').Specialty[];
   knowledgeCount?: number;
   unavailable?: import('./catalog').Period[];

@@ -165,3 +165,6 @@ export function slugify(name: string): string {
 
 // Badges AWS de spécialité lus sur Credly (cohortes, Guide, « Demonstrated », Well-Architected…)
 export type Specialty = { name: string; image?: string };
+
+// Membres fondateurs : les 100 premiers AAI vérifiés, numérotés une fois pour toutes dans l'ordre d'inscription
+export const FOUNDER_LIMIT = 100;

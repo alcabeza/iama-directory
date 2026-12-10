@@ -480,15 +480,15 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
         <aside className="me-preview">
           <h2 className="section">{t.preview}</h2>
           <h3 className="small muted">{t.previewPeers}</h3>
-          <CardView c={{ ...previewCard(f, 'peers'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: ['public', 'peers'].includes(f.visibility.certifications) ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
+          <CardView c={{ ...previewCard(f, 'peers'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, founderNo: listing?.founderNo, specialties: ['public', 'peers'].includes(f.visibility.certifications) ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
           {Object.values(f.visibility).includes('amazon') && (
             <>
               <h3 className="small muted">{t.previewAmazon}</h3>
-              <CardView c={{ ...previewCard(f, 'amazon'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications !== 'hidden' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
+              <CardView c={{ ...previewCard(f, 'amazon'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, founderNo: listing?.founderNo, specialties: f.visibility.certifications !== 'hidden' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} peerView />
             </>
           )}
           <h3 className="small muted">{t.previewPublic}</h3>
-          {f.mode === 'public' ? <CardView c={{ ...previewCard(f, 'public'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, specialties: f.visibility.certifications === 'public' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} /> : <p className="muted small">{t.previewNone}</p>}
+          {f.mode === 'public' ? <CardView c={{ ...previewCard(f, 'public'), tier: /champion/i.test(listing?.badgeName ?? '') ? 'champion' : null, founderNo: listing?.founderNo, specialties: f.visibility.certifications === 'public' ? listing?.specialties : undefined, knowledgeCount: listing?.knowledgeCount }} t={t} lang={lang} /> : <p className="muted small">{t.previewNone}</p>}
           {listing && (
             <div className="card danger">
               <h3>{t.deleteTitle}</h3>

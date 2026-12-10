@@ -25,6 +25,10 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
   const [mode, setMode] = useState('');
   const [openTo, setOpenTo] = useState('');
   const [view, setView] = useState<'list' | 'map'>('list');
+  const [founders, setFounders] = useState<{ count: number; limit: number } | null>(null);
+  useEffect(() => {
+    publicClient.queries.founderStats().then((r) => { const v = parseJson(r.data) as { count: number; limit: number } | null; if (v?.limit) setFounders(v); }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setCards(null);
@@ -59,6 +63,13 @@ export default function DirectoryPage({ t, lang, session }: { t: Texts; lang: La
         <span className="home-eyebrow">{t.eyebrow}</span>
         <h1 className="title">{t.heroTitle}</h1>
         <p className="home-lead">{t.heroLead}</p>
+        {founders && (
+          <p className="founder-counter" role="status">
+            <strong>★ {t.founderCounter(Math.min(founders.count, founders.limit), founders.limit)}</strong>
+            <span className="founder-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (founders.count / founders.limit) * 100)}%` }} /></span>
+            <span className="small">{t.founderLeft(Math.max(0, founders.limit - founders.count))}</span>
+          </p>
+        )}
         {!session && (
           <div className="dir-cta">
             <a className="btn" href="#/register">{t.register}</a>

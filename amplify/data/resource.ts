@@ -55,6 +55,7 @@ const schema = a.schema({
       status: a.string(), // verified | review | failed | expired
       statusNote: a.string(),
       verifiedAt: a.string(),
+      founderNo: a.integer(), // membre fondateur n° 1 à 100, jamais retiré
       checkedAt: a.string(),
       mode: a.string(), // peers | public
       noindex: a.boolean(),
@@ -90,6 +91,8 @@ const schema = a.schema({
 
   // Annuaire public : fiches en mode public, champs ouverts au public
   publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  // Compteur des membres fondateurs (page d'accueil)
+  founderStats: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey(), allow.authenticated()]).handler(a.handler.function(api)),
   // Annuaire des pairs : AAI vérifiés (groupe aai), administrateur, ou salariés Amazon (@amazon.com) — contrôlé dans la Lambda
   publicListing: a.query().arguments({ slug: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   // Carte de visite publique (vCard) : fiche publique, ouverte aux missions, carte activée par l'AAI

@@ -27,6 +27,7 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
           )}
           <span className="muted small">{place}</span>
           <span className="verified-tag" title={c.verifiedAt ? t.verifiedOn(fmtDate(c.verifiedAt, lang)) : undefined}>✓ {t.verified}{c.tier === 'champion' ? ` · ${t.champion}` : ''}</span>
+          {c.founderNo ? <span className="founder-tag" title={t.founderTitle}>★ {t.founder(c.founderNo)}</span> : null}
         </div>
         {peerView && c.mode !== 'public' && <span className="badge closed">{t.peersOnly}</span>}
       </div>
