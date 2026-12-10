@@ -154,6 +154,7 @@ export const pt: Texts = {
   ],
   aaiPrivacy: 'O arquivo é lido no seu navegador e nunca é enviado. Só o nome, o país, os cursos aprovados, as áreas e as certificações são usados; suas métricas (CSAT, turmas, alunos) continuam privadas. As meias-jornadas Discovery Day e as sessões internas de capacitação são deixadas de fora.',
   aaiGetExtension: 'Obter a extensão AAI Instructor Report',
+  aaiFirefox: 'Firefox: instalar a versão assinada pela Mozilla',
   aaiDone: (c: number, d: number, k: number, date: string) => `Relatório${date ? ` de ${date}` : ''} importado: ${c} cursos, ${d} áreas${k ? `, ${k} certificações` : ''}. Revise e depois salve.`,
   aaiBadJson: 'Este arquivo não é um JSON válido.',
   aaiBadFormat: 'Este arquivo não vem da extensão AAI Instructor Report.',

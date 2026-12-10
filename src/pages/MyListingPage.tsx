@@ -289,7 +289,8 @@ export default function MyListingPage({ t, lang, onGroups }: { t: Texts; lang: L
               <div id="aai-help" className="info-bubble" role="note">
                 <ol>{t.aaiSteps.map((s) => <li key={s}>{s}</li>)}</ol>
                 <p className="small muted">{t.aaiPrivacy}</p>
-                <p className="small"><a href="https://github.com/alcabeza/aai-instructor-report" target="_blank" rel="noopener noreferrer">{t.aaiGetExtension}</a></p>
+                <p className="small"><a href="https://github.com/alcabeza/aai-instructor-report/blob/main/docs/installation.md" target="_blank" rel="noopener noreferrer">{t.aaiGetExtension}</a></p>
+                <p className="small"><a href="https://github.com/alcabeza/aai-instructor-report/releases/latest" target="_blank" rel="noopener noreferrer">{t.aaiFirefox}</a></p>
               </div>
             )}
             <div className="li-import-row">
