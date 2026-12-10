@@ -342,7 +342,7 @@ export async function register(raw: unknown) {
   const displayName = str(input.displayName, 80);
   const country = str(input.country, 2);
   const badgeUrl = str(input.badgeUrl, 300);
-  const lang = input.lang === 'en' ? 'en' : 'fr';
+  const lang = (input.lang === 'en' || input.lang === 'pt' ? input.lang : 'fr') as 'fr' | 'en' | 'pt';
   const amazonReader = isAmazonEmail(email) && !badgeUrl;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || (!amazonReader && (!COUNTRIES.includes(country) || !badgeUrl))) return { ok: false, reason: 'missing' };
 
@@ -399,7 +399,7 @@ function tempPassword() {
   return chars.join('');
 }
 
-async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en', amazon = false) {
+async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en' | 'pt', amazon = false) {
   const fr = {
     subject: 'iama Directory : votre accès',
     body: `Bonjour,\n\nVotre badge AWS Authorized Instructor a été reçu et votre compte iama Directory est créé.\n\nIdentifiant : ${email}\nMot de passe temporaire : ${temp}\n\nConnectez-vous sur ${SITE}/#/login : vous choisirez votre mot de passe définitif et activerez la double authentification, puis vous compléterez votre fiche.\n\nIAMA`,
@@ -408,11 +408,16 @@ async function sendWelcome(email: string, temp: string, lang: 'fr' | 'en', amazo
     subject: 'iama Directory: your access',
     body: `Hello,\n\nYour AWS Authorized Instructor badge was received and your iama Directory account is created.\n\nUsername: ${email}\nTemporary password: ${temp}\n\nSign in at ${SITE}/#/login: you will choose your own password and set up two-factor authentication, then complete your listing.\n\nIAMA`,
   };
+  const pt = {
+    subject: 'iama Directory: o seu acesso',
+    body: `Olá,\n\nO seu badge AWS Authorized Instructor foi recebido e a sua conta iama Directory foi criada.\n\nUsuário: ${email}\nSenha temporária: ${temp}\n\nEntre em ${SITE}/#/login: você vai escolher a sua senha definitiva e ativar a autenticação em dois fatores, e depois completar o seu perfil.\n\nIAMA`,
+  };
   const am = {
     fr: { subject: fr.subject, body: `Bonjour,\n\nVotre accès Amazon à iama Directory est créé : vous voyez l’annuaire des AAI vérifiés et les informations qu’ils réservent à Amazon.\n\nIdentifiant : ${email}\nMot de passe temporaire : ${temp}\n\nConnectez-vous sur ${SITE}/#/login : vous choisirez votre mot de passe définitif et activerez la double authentification.\n\nIAMA` },
     en: { subject: en.subject, body: `Hello,\n\nYour Amazon access to iama Directory is ready: you see the directory of verified AAIs and the details they reserve for Amazon.\n\nUsername: ${email}\nTemporary password: ${temp}\n\nSign in at ${SITE}/#/login: you will choose your own password and set up two-factor authentication.\n\nIAMA` },
+    pt: { subject: pt.subject, body: `Olá,\n\nO seu acesso Amazon ao iama Directory está pronto: você vê o diretório dos AAI verificados e as informações que eles reservam à Amazon.\n\nUsuário: ${email}\nSenha temporária: ${temp}\n\nEntre em ${SITE}/#/login: você vai escolher a sua senha definitiva e ativar a autenticação em dois fatores.\n\nIAMA` },
   };
-  const m = amazon ? am[lang] : lang === 'en' ? en : fr;
+  const m = amazon ? am[lang] : lang === 'en' ? en : lang === 'pt' ? pt : fr;
   await ses.send(new SendEmailCommand({
     FromEmailAddress: FROM,
     Destination: { ToAddresses: [email] },
@@ -458,11 +463,16 @@ const MAIL = {
     stale: { subject: 'iama Directory: still open to requests?', body: () => `Hello,\n\nYour listing has shown “Open to requests” for more than three months without an update. If that is still true, just click “Open to requests” again in your listing; otherwise switch it to “Reachable” or “Do not contact”:\n${SITE}/#/me\n\nIAMA` },
     lost: { subject: 'iama Directory: your listing is no longer shown', body: () => `Hello,\n\nThe monthly check could not confirm your AWS Authorized Instructor badge (expired, revoked or unreadable). Your listing is hidden and the peer area is closed for your account. To restore it, paste the address of your current badge in your listing:\n${SITE}/#/me\n\nIAMA` },
   },
+  pt: {
+    expiring: { subject: 'iama Directory: o seu badge AAI expira em breve', body: (d: string) => `Olá,\n\nO seu badge AWS Authorized Instructor expira em ${d}. Depois de renovado, o seu perfil continua visível sem nada a fazer: a verificação mensal lerá o novo badge. Se o endereço dele mudar, atualize-o no seu perfil:\n${SITE}/#/me\n\nIAMA` },
+    stale: { subject: 'iama Directory: ainda aberto a pedidos?', body: () => `Olá,\n\nO seu perfil mostra “Aberto a propostas” há mais de três meses sem atualização. Se ainda for o caso, basta clicar de novo em “Aberto a propostas” no seu perfil; caso contrário, mude para “Contatável” ou “Não contatar”:\n${SITE}/#/me\n\nIAMA` },
+    lost: { subject: 'iama Directory: o seu perfil não é mais exibido', body: () => `Olá,\n\nA verificação mensal não conseguiu confirmar o seu badge AWS Authorized Instructor (expirado, revogado ou ilegível). O seu perfil foi ocultado e o espaço dos pares fechado para a sua conta. Para reativá-lo, cole o endereço do seu badge atual no seu perfil:\n${SITE}/#/me\n\nIAMA` },
+  },
 };
 
 async function mail(l: Listing, kind: 'expiring' | 'lost' | 'stale') {
   if (!l.email) return;
-  const m = MAIL[l.uiLang === 'en' ? 'en' : 'fr'][kind];
+  const m = MAIL[(l.uiLang === 'en' || l.uiLang === 'pt' ? l.uiLang : 'fr') as 'fr' | 'en' | 'pt'][kind];
   await ses.send(new SendEmailCommand({
     FromEmailAddress: FROM,
     Destination: { ToAddresses: [l.email] },
