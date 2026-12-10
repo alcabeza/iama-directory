@@ -47,7 +47,7 @@ export default function App() {
   const [session, setSession] = useState<Session | undefined>(undefined);
   const t = texts[lang];
 
-  useEffect(() => { saveLang(lang); document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { saveLang(lang); document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang; }, [lang]);
   useEffect(() => {
     saveTheme(theme);
     applyTheme(theme);
@@ -108,7 +108,7 @@ export default function App() {
               {isAdmin && nav('/admin', t.admin)}
             </nav>
             <div className="lang-switch" role="group" aria-label={t.langLabel}>
-              {(['fr', 'en'] as Lang[]).map((l) => (
+              {(['fr', 'en', 'pt'] as Lang[]).map((l) => (
                 <button key={l} className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
               ))}
             </div>

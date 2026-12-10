@@ -15,8 +15,8 @@ const ses = new SESv2Client({});
 const cognito = new CognitoIdentityProviderClient({});
 // Traduction dans la région de Paris : les textes ne quittent pas la région
 const translator = new TranslateClient({});
-async function toEnglish(text: string, lang: string) {
-  const r = await translator.send(new TranslateTextCommand({ Text: text, SourceLanguageCode: lang, TargetLanguageCode: 'en' }));
+async function translate(text: string, lang: string, target: 'en' | 'pt') {
+  const r = await translator.send(new TranslateTextCommand({ Text: text, SourceLanguageCode: lang, TargetLanguageCode: target }));
   return r.TranslatedText ?? '';
 }
 const SITE = 'https://voice.iama.fr';
@@ -63,7 +63,7 @@ function view(p: Post, me: string | null, listings: Listing[] | null) {
     author = { anonymous: false, name: l?.displayName ?? p.authorName, slug: l && l.status === 'verified' && !l.hidden ? l.slug : null };
   }
   return {
-    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
+    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, titlePt: p.titlePt ?? null, bodyPt: p.bodyPt ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
     author, reactions: counts, myReaction: me ? p.reactors?.[me] ?? null : null, mine: !!me && p.authorTag === me,
   };
 }
@@ -105,11 +105,16 @@ export async function voiceCreate(who: Who, raw: Record<string, unknown>) {
   // Version anglaise automatique ; en cas d'échec, le post est publié dans sa langue d'origine seulement
   let titleEn: string | null = null, bodyEn: string | null = null;
   if (lang !== 'en') {
-    try { [titleEn, bodyEn] = await Promise.all([toEnglish(title, lang), toEnglish(body, lang)]); } catch { titleEn = bodyEn = null; }
+    try { [titleEn, bodyEn] = await Promise.all([translate(title, lang, 'en'), translate(body, lang, 'en')]); } catch { titleEn = bodyEn = null; }
+  }
+  // Version portugaise (Brésil) automatique, pour les lecteurs de l'interface pt-BR
+  let titlePt: string | null = null, bodyPt: string | null = null;
+  if (lang !== 'pt') {
+    try { [titlePt, bodyPt] = await Promise.all([translate(title, lang, 'pt'), translate(body, lang, 'pt')]); } catch { titlePt = bodyPt = null; }
   }
   const id = randomUUID();
   const p: Post = {
-    id, title, body, lang, titleEn, bodyEn,
+    id, title, body, lang, titleEn, bodyEn, titlePt, bodyPt,
     tags: Array.isArray(raw.tags) ? [...new Set(raw.tags.filter((x): x is string => (VOICE_TAGS as readonly string[]).includes(String(x))))].slice(0, 3) : [],
     audience: raw.audience === 'public' ? 'public' : 'aai',
     anonymous,
@@ -194,7 +199,7 @@ export async function adminVoiceAction(id: string, action: string) {
   switch (action) {
     case 'hide': p.status = 'hidden'; p.hiddenReason = 'admin'; break;
     case 'publish': p.status = 'published'; p.hiddenReason = null; p.reports = []; break;
-    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; break;
+    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; p.titlePt = null; p.bodyPt = null; break;
     default: throw new Error('action');
   }
   await savePost(p);

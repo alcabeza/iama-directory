@@ -106,6 +106,6 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
 }
 
 function fmtPeriod(p: { from: string; to: string }, lang: Lang) {
-  const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   return p.from === p.to ? f(p.from) : `${f(p.from)} → ${f(p.to)}`;
 }

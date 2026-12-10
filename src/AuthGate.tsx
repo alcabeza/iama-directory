@@ -69,6 +69,26 @@ const A = {
     eLimit: 'Too many attempts: try again in a few minutes.', eWeak: 'Password too weak: at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.', eEmpty: 'Enter your email and password.', eOther: 'An error occurred.',
     langLabel: 'Interface language',
   },
+  pt: {
+    space: 'diretório de AAIs', home: '← Diretório', preAssess: 'iama.fr', loading: 'Carregando…',
+    signInTitle: 'Entrar', email: 'E-mail', password: 'Senha', signingIn: 'Entrando…', signIn: 'Entrar',
+    forgot: 'Esqueceu a senha?', forgotInfo: 'Por motivos de segurança, a redefinição é feita pelo administrador: escreva para arnaud.alcabez@globalknowledge.com.',
+    newPwTitle: 'Escolha a sua senha', newPwHelp: 'Primeiro acesso: substitua a senha temporária recebida por e-mail. No mínimo 8 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.',
+    newPw: 'Nova senha', saving: 'Salvando…', continue: 'Continuar',
+    secureTitle: 'Proteja a sua conta', twoStepTitle: 'Verificação em duas etapas',
+    secureHelp: 'A autenticação em dois fatores é obrigatória. Escolha como receber os seus códigos de acesso:', twoStepHelp: 'Escolha o método a usar neste acesso:',
+    emailMethod: 'Código por e-mail', emailMethodText: 'Um código de 6 dígitos é enviado ao seu endereço a cada acesso.',
+    appMethod: 'Aplicativo autenticador', appMethodText: 'Google Authenticator, Microsoft Authenticator, 1Password… no seu celular.',
+    back: 'Voltar', pairTitle: 'Associe o seu celular', pair1: 'Abra o seu aplicativo autenticador e adicione uma conta.', pair2: 'Escaneie este QR code (ou digite a chave abaixo).', pair3: 'Digite o código de 6 dígitos exibido pelo aplicativo.',
+    qrAlt: 'QR code para associar o aplicativo autenticador', code6: 'Código de 6 dígitos', checking: 'Verificando…', validate: 'Confirmar',
+    codeTitle: 'Código de acesso', codeEmail: (e: string) => `Digite o código enviado para ${e}.`, codeApp: 'Digite o código exibido pelo seu aplicativo autenticador.', code: 'Código',
+    forgotTitle: 'Esqueceu a senha', sending: 'Enviando…', getCode: 'Receber um código', resetTitle: 'Nova senha', codeByEmail: 'Código recebido por e-mail',
+    sentLogin: 'Um código de acesso acabou de ser enviado para o seu e-mail.', sentVerify: 'Um código de verificação acabou de ser enviado para o seu e-mail.', pwChanged: 'Senha alterada: você já pode entrar.',
+    unsupported: (s: string) => `Etapa de acesso não suportada (${s}).`,
+    eBad: 'E-mail ou senha incorretos.', eCode: 'Código incorreto.', eExpired: 'Código expirado: peça um novo.', eTotp: 'Código incorreto: verifique o horário do seu celular e tente novamente.',
+    eLimit: 'Tentativas demais: tente novamente em alguns minutos.', eWeak: 'Senha fraca demais: no mínimo 8 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.', eEmpty: 'Informe o e-mail e a senha.', eOther: 'Ocorreu um erro.',
+    langLabel: 'Idioma da interface',
+  },
 };
 type AT = (typeof A)['fr'];
 
@@ -102,7 +122,7 @@ export function AuthGate({ children }: { children: (email: string, signOut: () =
   const [busy, setBusy] = useState(false);
   const [lang, setLang] = useState<Lang>(storedLang);
   const t = A[lang];
-  useEffect(() => { saveLang(lang); document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { saveLang(lang); document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang; }, [lang]);
 
   async function loadUser() {
     try {
@@ -237,7 +257,7 @@ export function AuthGate({ children }: { children: (email: string, signOut: () =
     <>
       <Header title={t.space} right={<>
         <div className="lang-switch" role="group" aria-label={t.langLabel}>
-          {(['fr', 'en'] as Lang[]).map((l) => (
+          {(['fr', 'en', 'pt'] as Lang[]).map((l) => (
             <button key={l} className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
           ))}
         </div>

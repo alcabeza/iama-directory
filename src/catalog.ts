@@ -26,12 +26,12 @@ export const CERTIFICATIONS = [
 
 export const LANGUAGES = ['fr', 'en', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'ar', 'ja', 'ko', 'zh', 'hi', 'tr', 'sv', 'he'] as const;
 
-export const LANGUAGE_NAMES: Record<string, { fr: string; en: string }> = {
-  fr: { fr: 'Français', en: 'French' }, en: { fr: 'Anglais', en: 'English' }, de: { fr: 'Allemand', en: 'German' },
-  es: { fr: 'Espagnol', en: 'Spanish' }, it: { fr: 'Italien', en: 'Italian' }, pt: { fr: 'Portugais', en: 'Portuguese' },
-  nl: { fr: 'Néerlandais', en: 'Dutch' }, pl: { fr: 'Polonais', en: 'Polish' }, ar: { fr: 'Arabe', en: 'Arabic' },
-  ja: { fr: 'Japonais', en: 'Japanese' }, ko: { fr: 'Coréen', en: 'Korean' }, zh: { fr: 'Chinois', en: 'Chinese' },
-  hi: { fr: 'Hindi', en: 'Hindi' }, tr: { fr: 'Turc', en: 'Turkish' }, sv: { fr: 'Suédois', en: 'Swedish' }, he: { fr: 'Hébreu', en: 'Hebrew' },
+export const LANGUAGE_NAMES: Record<string, { fr: string; en: string; pt: string }> = {
+  fr: { fr: 'Français', en: 'French', pt: 'Francês' }, en: { fr: 'Anglais', en: 'English', pt: 'Inglês' }, de: { fr: 'Allemand', en: 'German', pt: 'Alemão' },
+  es: { fr: 'Espagnol', en: 'Spanish', pt: 'Espanhol' }, it: { fr: 'Italien', en: 'Italian', pt: 'Italiano' }, pt: { fr: 'Portugais', en: 'Portuguese', pt: 'Português' },
+  nl: { fr: 'Néerlandais', en: 'Dutch', pt: 'Holandês' }, pl: { fr: 'Polonais', en: 'Polish', pt: 'Polonês' }, ar: { fr: 'Arabe', en: 'Arabic', pt: 'Árabe' },
+  ja: { fr: 'Japonais', en: 'Japanese', pt: 'Japonês' }, ko: { fr: 'Coréen', en: 'Korean', pt: 'Coreano' }, zh: { fr: 'Chinois', en: 'Chinese', pt: 'Chinês' },
+  hi: { fr: 'Hindi', en: 'Hindi', pt: 'Hindi' }, tr: { fr: 'Turc', en: 'Turkish', pt: 'Turco' }, sv: { fr: 'Suédois', en: 'Swedish', pt: 'Sueco' }, he: { fr: 'Hébreu', en: 'Hebrew', pt: 'Hebraico' },
 };
 
 // Codes pays ISO 3166-1 alpha-2 ; les noms viennent d'Intl.DisplayNames dans la langue de l'interface

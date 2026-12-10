@@ -18,7 +18,10 @@ const write = (k: string, v: string) => {
   }
 };
 
-export const storedLang = (): Lang => (read('pa-ui-lang') === 'en' ? 'en' : 'fr');
+export const storedLang = (): Lang => {
+  const v = read('pa-ui-lang');
+  return v === 'en' || v === 'pt' ? v : 'fr';
+};
 export const storedTheme = (): Theme => {
   const v = read('pa-theme');
   return v === 'dark' || v === 'system' ? v : 'light';
