@@ -15,7 +15,7 @@ const ses = new SESv2Client({});
 const cognito = new CognitoIdentityProviderClient({});
 // Traduction dans la région de Paris : les textes ne quittent pas la région
 const translator = new TranslateClient({});
-async function translate(text: string, lang: string, target: 'en' | 'pt' | 'es-MX' | 'it') {
+async function translate(text: string, lang: string, target: 'en' | 'fr' | 'pt' | 'es-MX' | 'it') {
   const r = await translator.send(new TranslateTextCommand({ Text: text, SourceLanguageCode: lang, TargetLanguageCode: target }));
   return r.TranslatedText ?? '';
 }
@@ -63,15 +63,28 @@ function view(p: Post, me: string | null, listings: Listing[] | null) {
     author = { anonymous: false, name: l?.displayName ?? p.authorName, slug: l && l.status === 'verified' && !l.hidden ? l.slug : null };
   }
   return {
-    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, titlePt: p.titlePt ?? null, bodyPt: p.bodyPt ?? null, titleEs: p.titleEs ?? null, bodyEs: p.bodyEs ?? null, titleIt: p.titleIt ?? null, bodyIt: p.bodyIt ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
+    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, titlePt: p.titlePt ?? null, bodyPt: p.bodyPt ?? null, titleEs: p.titleEs ?? null, bodyEs: p.bodyEs ?? null, titleIt: p.titleIt ?? null, bodyIt: p.bodyIt ?? null, titleFr: p.titleFr ?? null, bodyFr: p.bodyFr ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
     author, reactions: counts, myReaction: me ? p.reactors?.[me] ?? null : null, mine: !!me && p.authorTag === me,
   };
 }
 const visibleTo = (p: Post, trusted: boolean) => p.status === 'published' && (p.audience === 'public' || trusted);
 
+/** Posts publiés avant l'ajout du français : version française créée à la première lecture, puis enregistrée. */
+async function backfillFr(posts: Post[]) {
+  const todo = posts.filter((p) => p.status === 'published' && (p.lang ?? 'en') !== 'fr' && !p.bodyFr).slice(0, 10);
+  await Promise.all(todo.map(async (p) => {
+    try {
+      const [t, b] = await Promise.all([translate(p.title, p.lang ?? 'en', 'fr'), translate(p.body, p.lang ?? 'en', 'fr')]);
+      p.titleFr = t; p.bodyFr = b;
+      await ddb.send(new PutCommand({ TableName: TABLE, Item: p }));
+    } catch { /* réessayé à la prochaine lecture */ }
+  }));
+}
+
 export async function voiceFeed(who: Who | null) {
   const { trusted, me, listings } = await readerOf(who);
   const all = (await scanPosts()).filter((p) => visibleTo(p, trusted)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  await backfillFr(all);
   const ls = listings ?? (all.some((p) => !p.anonymous) ? await scanAll() : null);
   return { trusted, posts: all.map((p) => view(p, me, ls)) };
 }
@@ -81,6 +94,7 @@ export async function voicePost(id: string, who: Who | null) {
   const p = await getPost(id);
   if (!p || p.status !== 'published') return null;
   if (!visibleTo(p, trusted)) return { aaiOnly: true };
+  await backfillFr([p]);
   return view(p, me, listings ?? (p.anonymous ? null : await scanAll()));
 }
 
@@ -120,9 +134,14 @@ export async function voiceCreate(who: Who, raw: Record<string, unknown>) {
   if (lang !== 'it') {
     try { [titleIt, bodyIt] = await Promise.all([translate(title, lang, 'it'), translate(body, lang, 'it')]); } catch { titleIt = bodyIt = null; }
   }
+  // Version française automatique
+  let titleFr: string | null = null, bodyFr: string | null = null;
+  if (lang !== 'fr') {
+    try { [titleFr, bodyFr] = await Promise.all([translate(title, lang, 'fr'), translate(body, lang, 'fr')]); } catch { titleFr = bodyFr = null; }
+  }
   const id = randomUUID();
   const p: Post = {
-    id, title, body, lang, titleEn, bodyEn, titlePt, bodyPt, titleEs, bodyEs, titleIt, bodyIt,
+    id, title, body, lang, titleEn, bodyEn, titlePt, bodyPt, titleEs, bodyEs, titleIt, bodyIt, titleFr, bodyFr,
     tags: Array.isArray(raw.tags) ? [...new Set(raw.tags.filter((x): x is string => (VOICE_TAGS as readonly string[]).includes(String(x))))].slice(0, 3) : [],
     audience: raw.audience === 'public' ? 'public' : 'aai',
     anonymous,
@@ -207,7 +226,7 @@ export async function adminVoiceAction(id: string, action: string) {
   switch (action) {
     case 'hide': p.status = 'hidden'; p.hiddenReason = 'admin'; break;
     case 'publish': p.status = 'published'; p.hiddenReason = null; p.reports = []; break;
-    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; p.titlePt = null; p.bodyPt = null; p.titleEs = null; p.bodyEs = null; p.titleIt = null; p.bodyIt = null; break;
+    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; p.titlePt = null; p.bodyPt = null; p.titleEs = null; p.bodyEs = null; p.titleIt = null; p.bodyIt = null; p.titleFr = null; p.bodyFr = null; break;
     default: throw new Error('action');
   }
   await savePost(p);
