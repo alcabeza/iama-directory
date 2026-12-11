@@ -18,7 +18,22 @@ const write = (k: string, v: string) => {
   }
 };
 
+/** Langue passée dans l'adresse (?lang=es), par exemple depuis app.iama.fr : elle prime et est mémorisée. */
+const urlLang = (): Lang | null => {
+  try {
+    const v = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+    return v === 'fr' || v === 'en' || v === 'pt' || v === 'es' || v === 'it' ? v : null;
+  } catch {
+    return null;
+  }
+};
+
 export const storedLang = (): Lang => {
+  const u = urlLang();
+  if (u) {
+    write('pa-ui-lang', u);
+    return u;
+  }
   const v = read('pa-ui-lang');
   return v === 'en' || v === 'pt' || v === 'es' || v === 'it' ? v : 'fr';
 };
