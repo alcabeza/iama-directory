@@ -20,7 +20,7 @@ const write = (k: string, v: string) => {
 
 export const storedLang = (): Lang => {
   const v = read('pa-ui-lang');
-  return v === 'en' || v === 'pt' ? v : 'fr';
+  return v === 'en' || v === 'pt' || v === 'es' || v === 'it' ? v : 'fr';
 };
 export const storedTheme = (): Theme => {
   const v = read('pa-theme');

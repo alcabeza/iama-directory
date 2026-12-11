@@ -1,3 +1,4 @@
+import { L, type Lang } from './i18n';
 // Carte « Votre formateur », affichée aux participants (et en aperçu dans le profil)
 export type PublicTrainer = {
   displayName: string;
@@ -27,14 +28,14 @@ export function Avatar({ name, photo, size = 52 }: { name: string; photo?: strin
   );
 }
 
-export function TrainerCard({ trainer, lang }: { trainer: PublicTrainer; lang: 'fr' | 'en' | 'pt' }) {
+export function TrainerCard({ trainer, lang }: { trainer: PublicTrainer; lang: Lang }) {
   const certs = (trainer.certifications ?? []).filter(Boolean) as string[];
   const role = [trainer.title, trainer.organization].filter(Boolean).join(' · ');
   return (
     <div className="trainer-card">
       <Avatar name={trainer.displayName} photo={trainer.photo} size={60} />
       <div className="trainer-card-body">
-        <span className="eyebrow">{lang === 'en' ? 'Your trainer' : lang === 'pt' ? 'Seu instrutor' : 'Votre formateur'}</span>
+        <span className="eyebrow">{L(lang, { fr: 'Votre formateur', en: 'Your trainer', pt: 'Seu instrutor', es: 'Tu instructor', it: 'Il tuo istruttore' })}</span>
         <strong className="trainer-name">
           {trainer.linkedin ? (
             <a href={trainer.linkedin} target="_blank" rel="noopener noreferrer">

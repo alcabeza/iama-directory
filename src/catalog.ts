@@ -12,7 +12,18 @@ const DOMAIN_PT: Record<string, string> = {
   DevOps: 'DevOps', Security: 'Segurança', Networking: 'Redes', 'Data & Analytics': 'Dados e análise', Databases: 'Bancos de dados',
   'Machine Learning': 'Machine Learning', 'Generative AI': 'IA generativa', Migration: 'Migração', Business: 'Negócios',
 };
-export const domainLabel = (d: string, lang: string) => (lang === 'pt' ? DOMAIN_PT[d] ?? d : d);
+const DOMAIN_ES: Record<string, string> = {
+  'Cloud foundations': 'Fundamentos de nube', Architecture: 'Arquitectura', Operations: 'Operaciones', Developer: 'Desarrollo',
+  DevOps: 'DevOps', Security: 'Seguridad', Networking: 'Redes', 'Data & Analytics': 'Datos y análisis', Databases: 'Bases de datos',
+  'Machine Learning': 'Machine Learning', 'Generative AI': 'IA generativa', Migration: 'Migración', Business: 'Negocios',
+};
+const DOMAIN_IT: Record<string, string> = {
+  'Cloud foundations': 'Fondamenti del cloud', Architecture: 'Architettura', Operations: 'Operations', Developer: 'Sviluppo',
+  DevOps: 'DevOps', Security: 'Sicurezza', Networking: 'Networking', 'Data & Analytics': 'Dati e analisi', Databases: 'Database',
+  'Machine Learning': 'Machine Learning', 'Generative AI': 'IA generativa', Migration: 'Migrazione', Business: 'Business',
+};
+const DOMAIN_LOCAL: Record<string, Record<string, string>> = { pt: DOMAIN_PT, es: DOMAIN_ES, it: DOMAIN_IT };
+export const domainLabel = (d: string, lang: string) => DOMAIN_LOCAL[lang]?.[d] ?? d;
 
 export const COURSES = [
   'AWS Cloud Practitioner Essentials', 'AWS Technical Essentials', 'AWS Generative AI Essentials', 'AWS AI Practitioner Essentials',
@@ -34,12 +45,12 @@ export const CERTIFICATIONS = [
 
 export const LANGUAGES = ['fr', 'en', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'ar', 'ja', 'ko', 'zh', 'hi', 'tr', 'sv', 'he'] as const;
 
-export const LANGUAGE_NAMES: Record<string, { fr: string; en: string; pt: string }> = {
-  fr: { fr: 'Français', en: 'French', pt: 'Francês' }, en: { fr: 'Anglais', en: 'English', pt: 'Inglês' }, de: { fr: 'Allemand', en: 'German', pt: 'Alemão' },
-  es: { fr: 'Espagnol', en: 'Spanish', pt: 'Espanhol' }, it: { fr: 'Italien', en: 'Italian', pt: 'Italiano' }, pt: { fr: 'Portugais', en: 'Portuguese', pt: 'Português' },
-  nl: { fr: 'Néerlandais', en: 'Dutch', pt: 'Holandês' }, pl: { fr: 'Polonais', en: 'Polish', pt: 'Polonês' }, ar: { fr: 'Arabe', en: 'Arabic', pt: 'Árabe' },
-  ja: { fr: 'Japonais', en: 'Japanese', pt: 'Japonês' }, ko: { fr: 'Coréen', en: 'Korean', pt: 'Coreano' }, zh: { fr: 'Chinois', en: 'Chinese', pt: 'Chinês' },
-  hi: { fr: 'Hindi', en: 'Hindi', pt: 'Hindi' }, tr: { fr: 'Turc', en: 'Turkish', pt: 'Turco' }, sv: { fr: 'Suédois', en: 'Swedish', pt: 'Sueco' }, he: { fr: 'Hébreu', en: 'Hebrew', pt: 'Hebraico' },
+export const LANGUAGE_NAMES: Record<string, { fr: string; en: string; pt: string; es: string; it: string }> = {
+  fr: { fr: 'Français', en: 'French', pt: 'Francês', es: 'Francés', it: 'Francese' }, en: { fr: 'Anglais', en: 'English', pt: 'Inglês', es: 'Inglés', it: 'Inglese' }, de: { fr: 'Allemand', en: 'German', pt: 'Alemão', es: 'Alemán', it: 'Tedesco' },
+  es: { fr: 'Espagnol', en: 'Spanish', pt: 'Espanhol', es: 'Español', it: 'Spagnolo' }, it: { fr: 'Italien', en: 'Italian', pt: 'Italiano', es: 'Italiano', it: 'Italiano' }, pt: { fr: 'Portugais', en: 'Portuguese', pt: 'Português', es: 'Portugués', it: 'Portoghese' },
+  nl: { fr: 'Néerlandais', en: 'Dutch', pt: 'Holandês', es: 'Neerlandés', it: 'Olandese' }, pl: { fr: 'Polonais', en: 'Polish', pt: 'Polonês', es: 'Polaco', it: 'Polacco' }, ar: { fr: 'Arabe', en: 'Arabic', pt: 'Árabe', es: 'Árabe', it: 'Arabo' },
+  ja: { fr: 'Japonais', en: 'Japanese', pt: 'Japonês', es: 'Japonés', it: 'Giapponese' }, ko: { fr: 'Coréen', en: 'Korean', pt: 'Coreano', es: 'Coreano', it: 'Coreano' }, zh: { fr: 'Chinois', en: 'Chinese', pt: 'Chinês', es: 'Chino', it: 'Cinese' },
+  hi: { fr: 'Hindi', en: 'Hindi', pt: 'Hindi', es: 'Hindi', it: 'Hindi' }, tr: { fr: 'Turc', en: 'Turkish', pt: 'Turco', es: 'Turco', it: 'Turco' }, sv: { fr: 'Suédois', en: 'Swedish', pt: 'Sueco', es: 'Sueco', it: 'Svedese' }, he: { fr: 'Hébreu', en: 'Hebrew', pt: 'Hebraico', es: 'Hebreo', it: 'Ebraico' },
 };
 
 // Codes pays ISO 3166-1 alpha-2 ; les noms viennent d'Intl.DisplayNames dans la langue de l'interface

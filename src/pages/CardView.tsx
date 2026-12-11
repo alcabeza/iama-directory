@@ -2,7 +2,7 @@ import { OpenAvatar } from '../OpenAvatar';
 import { affiliationsOf, domainLabel, LANGUAGE_NAMES, MODES, MODE_OPTIONS, OPEN_TO, signalLink, telegramLink, upcoming, whatsappLink } from '../catalog';
 import type { Card } from '../client';
 import { downloadPublicCard, downloadVcard, hasContactCard } from '../vcard';
-import type { Lang } from '../i18n';
+import { locale, type Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
 
 // Fiche d'un AAI dans l'annuaire : n'affiche que les champs renvoyés par le serveur pour ce lecteur
@@ -107,6 +107,6 @@ export function CardView({ c, t, lang, peerView }: { c: Card; t: Texts; lang: La
 }
 
 function fmtPeriod(p: { from: string; to: string }, lang: Lang) {
-  const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(locale(lang), { day: 'numeric', month: 'short', year: 'numeric' });
   return p.from === p.to ? f(p.from) : `${f(p.from)} → ${f(p.to)}`;
 }

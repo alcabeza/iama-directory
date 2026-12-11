@@ -1,22 +1,25 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { client, errText, parseJson, publicClient } from '../client';
 import { VOICE_LANGS, VOICE_LIMITS, VOICE_REACTIONS, VOICE_TAGS } from '../catalog';
-import type { Lang } from '../i18n';
+import { htmlLang, type Lang } from '../i18n';
 import { fmtDate } from '../texts';
 import { voiceTexts, type VoiceTexts } from '../voiceTexts';
 import type { Session } from '../App';
 
 type Post = {
-  id: string; title: string; body: string; lang: string; titleEn: string | null; bodyEn: string | null; titlePt?: string | null; bodyPt?: string | null; tags: string[]; audience: 'public' | 'aai';
+  id: string; title: string; body: string; lang: string; titleEn: string | null; bodyEn: string | null; titlePt?: string | null; bodyPt?: string | null; titleEs?: string | null; bodyEs?: string | null; titleIt?: string | null; bodyIt?: string | null; tags: string[]; audience: 'public' | 'aai';
   createdAt: string; author: { anonymous: boolean; name?: string; slug?: string | null }; reactions: Record<string, number>; myReaction: string | null; mine: boolean;
 };
 
 const langName = (code: string, ui: Lang) => {
-  try { return new Intl.DisplayNames([ui === 'pt' ? 'pt-BR' : ui], { type: 'language' }).of(code) ?? code; } catch { return code; }
+  try { return new Intl.DisplayNames([htmlLang(ui as Lang)], { type: 'language' }).of(code) ?? code; } catch { return code; }
 };
 const READ_KEY = 'voice-read';
-type ReadMode = 'original' | 'en' | 'pt';
-const readPref = (): ReadMode => { try { const v = localStorage.getItem(READ_KEY); return v === 'en' || v === 'pt' ? v : 'original'; } catch { return 'original'; } };
+type ReadMode = 'original' | 'en' | 'pt' | 'es' | 'it';
+const TR = ['en', 'pt', 'es', 'it'] as const;
+type TrLang = (typeof TR)[number];
+const sfx = (l: TrLang) => (l === 'en' ? 'En' : l === 'pt' ? 'Pt' : l === 'es' ? 'Es' : 'It');
+const readPref = (): ReadMode => { try { const v = localStorage.getItem(READ_KEY); return (TR as readonly string[]).includes(v ?? '') ? (v as ReadMode) : 'original'; } catch { return 'original'; } };
 
 // Texte brut : retours à la ligne conservés, liens rendus cliquables, aucun HTML interprété
 function Body({ text }: { text: string }) {
@@ -27,22 +30,22 @@ function Body({ text }: { text: string }) {
 }
 
 function PostCard({ p, v, lang, trusted, read, onChange, solo }: { p: Post; v: VoiceTexts; lang: Lang; trusted: boolean; read: ReadMode; onChange: (p: Post | null) => void; solo?: boolean }) {
-  const hasEn = p.lang !== 'en' && !!p.bodyEn;
-  const hasPt = p.lang !== 'pt' && !!p.bodyPt;
+  const has = (l: TrLang) => p.lang !== l && !!(p as any)[`body${sfx(l)}`];
+  const hasEn = has('en'), hasPt = has('pt'), hasEs = has('es'), hasIt = has('it');
   // Version affichée : celle choisie par le lecteur quand elle existe, sinon l'original
-  const pick = (r: ReadMode): ReadMode => (r === 'en' && hasEn ? 'en' : r === 'pt' && hasPt ? 'pt' : 'original');
+  const pick = (r: ReadMode): ReadMode => (r !== 'original' && has(r) ? r : 'original');
   const [shownAs, setShownAs] = useState<ReadMode>(pick(read));
-  useEffect(() => { setShownAs(pick(read)); }, [read, hasEn, hasPt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setShownAs(pick(read)); }, [read, hasEn, hasPt, hasEs, hasIt]); // eslint-disable-line react-hooks/exhaustive-deps
   const english = shownAs !== 'original';
-  // Bouton de bascule : vers l'original, ou vers la langue de lecture préférée (portugais pour l'interface pt-BR)
-  const alt: ReadMode = lang === 'pt' && hasPt ? 'pt' : hasEn ? 'en' : hasPt ? 'pt' : 'original';
+  // Bouton de bascule : vers l'original, ou vers la langue de l'interface si une traduction existe, sinon l'anglais
+  const alt: ReadMode = lang !== 'fr' && lang !== 'en' && has(lang as TrLang) ? (lang as TrLang) : hasEn ? 'en' : TR.find((l) => has(l)) ?? 'original';
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState('');
   const [contact, setContact] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const title = shownAs === 'en' ? p.titleEn ?? p.title : shownAs === 'pt' ? p.titlePt ?? p.title : p.title;
-  const body = shownAs === 'en' ? p.bodyEn ?? p.body : shownAs === 'pt' ? p.bodyPt ?? p.body : p.body;
+  const title: string = shownAs === 'original' ? p.title : (p as any)[`title${sfx(shownAs)}`] ?? p.title;
+  const body: string = shownAs === 'original' ? p.body : (p as any)[`body${sfx(shownAs)}`] ?? p.body;
 
   async function react(kind: string) {
     if (!trusted || busy) return;
@@ -82,10 +85,10 @@ function PostCard({ p, v, lang, trusted, read, onChange, solo }: { p: Post; v: V
       </header>
       <h2 className="voice-title">{solo ? title : <a href={`#/voice/${p.id}`}>{title}</a>}</h2>
       <Body text={body} />
-      {(hasEn || hasPt || p.lang !== 'en') && (
+      {(hasEn || hasPt || hasEs || hasIt || p.lang !== 'en') && (
         <p className="small muted voice-lang">
           {english ? v.translatedFrom(langName(p.lang, lang)) : v.writtenIn(langName(p.lang, lang))}
-          {alt !== 'original' && <> · <button type="button" className="btn link" onClick={() => setShownAs(english ? 'original' : alt)}>{english ? v.showOriginal : alt === 'pt' ? v.showPortuguese : v.showEnglish}</button></>}
+          {alt !== 'original' && <> · <button type="button" className="btn link" onClick={() => setShownAs(english ? 'original' : alt)}>{english ? v.showOriginal : alt === 'pt' ? v.showPortuguese : alt === 'es' ? v.showSpanish : alt === 'it' ? v.showItalian : v.showEnglish}</button></>}
         </p>
       )}
       {p.tags.length > 0 && <div className="chips">{p.tags.map((t) => <span key={t} className="chip">{v.tags[t] ?? t}</span>)}</div>}
@@ -252,6 +255,8 @@ export default function VoicePage({ lang, session, postId }: { lang: Lang; sessi
         <button className={read === 'original' ? 'on' : ''} onClick={() => setRead('original')}>{v.readOriginal}</button>
         <button className={read === 'en' ? 'on' : ''} onClick={() => setRead('en')}>{v.readEnglish}</button>
         <button className={read === 'pt' ? 'on' : ''} onClick={() => setRead('pt')}>{v.readPortuguese}</button>
+        <button className={read === 'es' ? 'on' : ''} onClick={() => setRead('es')}>{v.readSpanish}</button>
+        <button className={read === 'it' ? 'on' : ''} onClick={() => setRead('it')}>{v.readItalian}</button>
       </div>
     </div>
   );

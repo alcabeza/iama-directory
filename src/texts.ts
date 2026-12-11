@@ -1,5 +1,8 @@
 import type { Lang } from './i18n';
 import { pt } from './textsPt';
+import { es } from './textsEs';
+import { it } from './textsIt';
+import { htmlLang, locale } from './i18n';
 
 const fr = {
   app: 'iama Directory',
@@ -433,11 +436,11 @@ const en: Texts = {
   openBadge: 'Badge',
 };
 
-export const texts: Record<Lang, Texts> = { fr, en, pt };
+export const texts: Record<Lang, Texts> = { fr, en, pt, es, it };
 
 export const fmtDate = (iso: string | null | undefined, lang: Lang) =>
-  iso ? new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  iso ? new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
 export const countryName = (code: string, lang: Lang) => {
-  try { return new Intl.DisplayNames([lang === 'pt' ? 'pt-BR' : lang], { type: 'region' }).of(code) ?? code; } catch { return code; }
+  try { return new Intl.DisplayNames([htmlLang(lang)], { type: 'region' }).of(code) ?? code; } catch { return code; }
 };

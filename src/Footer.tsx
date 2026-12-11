@@ -1,12 +1,13 @@
+import { parseLang, type Lang } from './i18n';
 import { useEffect, useState } from 'react';
 
 // Langue courante de la page (posée sur <html lang>)
 function usePageLang() {
-  const [lang, setLang] = useState<'fr' | 'en' | 'pt'>((() => { const v = (document.documentElement.lang || '').toLowerCase(); return v.startsWith('en') ? 'en' : v.startsWith('pt') ? 'pt' : 'fr'; })());
+  const [lang, setLang] = useState<Lang>(parseLang(document.documentElement.lang));
   useEffect(() => {
-    const obs = new MutationObserver(() => setLang((() => { const v = (document.documentElement.lang || '').toLowerCase(); return v.startsWith('en') ? 'en' : v.startsWith('pt') ? 'pt' : 'fr'; })()));
+    const obs = new MutationObserver(() => setLang(parseLang(document.documentElement.lang)));
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-    setLang((() => { const v = (document.documentElement.lang || '').toLowerCase(); return v.startsWith('en') ? 'en' : v.startsWith('pt') ? 'pt' : 'fr'; })());
+    setLang(parseLang(document.documentElement.lang));
     return () => obs.disconnect();
   }, []);
   return lang;
@@ -35,6 +36,20 @@ const TEXT = {
     directory: 'Cada perfil é publicado pelo próprio instrutor, que é responsável por ele. O status AAI exibido vem do seu badge no Credly, verificado no cadastro e depois todo mês.',
     privacy: 'Dados: perfis armazenados com o consentimento de cada instrutor, exibidos conforme as suas configurações e que podem ser alterados ou excluídos a qualquer momento em "Meu perfil". O endereço do badge e o e-mail nunca são exibidos. Nenhum dado é vendido ou compartilhado.',
     legal: 'Aviso legal: IAMA · Hospedagem: Amazon Web Services EMEA SARL (AWS Amplify, Região de Paris).',
+    rights: `© ${YEAR} IAMA.`,
+  },
+  es: {
+    independent: 'Sitio personal e independiente, no afiliado a Amazon Web Services. AWS es una marca registrada de Amazon.com, Inc. o de sus afiliadas. Las opiniones expresadas son del autor.',
+    directory: 'Cada perfil lo publica el propio instructor, que es responsable de él. El estatus AAI mostrado proviene de su badge en Credly, verificado al registrarse y luego cada mes.',
+    privacy: 'Datos: perfiles guardados con el consentimiento de cada instructor, mostrados según su configuración y que pueden modificarse o eliminarse en cualquier momento en "Mi perfil". La dirección del badge y el correo nunca se muestran. Ningún dato se vende ni se comparte.',
+    legal: 'Aviso legal: IAMA · Alojamiento: Amazon Web Services EMEA SARL (AWS Amplify, Región de París).',
+    rights: `© ${YEAR} IAMA.`,
+  },
+  it: {
+    independent: 'Sito personale e indipendente, non affiliato ad Amazon Web Services. AWS è un marchio di Amazon.com, Inc. o delle sue affiliate. Le opinioni espresse sono dell’autore.',
+    directory: 'Ogni profilo è pubblicato dall’istruttore stesso, che ne è responsabile. Lo stato AAI mostrato deriva dal suo badge su Credly, verificato alla registrazione e poi ogni mese.',
+    privacy: 'Dati: profili conservati con il consenso di ciascun istruttore, mostrati secondo le sue impostazioni e modificabili o eliminabili in qualsiasi momento da "Il mio profilo". L’indirizzo del badge e l’e-mail non vengono mai mostrati. Nessun dato viene venduto o condiviso.',
+    legal: 'Note legali: IAMA · Hosting: Amazon Web Services EMEA SARL (AWS Amplify, Regione di Parigi).',
     rights: `© ${YEAR} IAMA.`,
   },
 };

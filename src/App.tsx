@@ -7,7 +7,7 @@ import { GuideLink } from './GuideLink';
 import { guideUrl } from './docs';
 import { MoonIcon, SunIcon } from './Icons';
 import { applyTheme, resolveTheme, saveLang, saveTheme, storedLang, storedTheme, type Theme } from './prefs';
-import type { Lang } from './i18n';
+import { htmlLang, LANGS, type Lang } from './i18n';
 import { texts } from './texts';
 import { groups } from './client';
 import { isAmazonEmail } from './catalog';
@@ -47,7 +47,7 @@ export default function App() {
   const [session, setSession] = useState<Session | undefined>(undefined);
   const t = texts[lang];
 
-  useEffect(() => { saveLang(lang); document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang; }, [lang]);
+  useEffect(() => { saveLang(lang); document.documentElement.lang = htmlLang(lang); }, [lang]);
   useEffect(() => {
     saveTheme(theme);
     applyTheme(theme);
@@ -108,7 +108,7 @@ export default function App() {
               {isAdmin && nav('/admin', t.admin)}
             </nav>
             <div className="lang-switch" role="group" aria-label={t.langLabel}>
-              {(['fr', 'en', 'pt'] as Lang[]).map((l) => (
+              {LANGS.map((l) => (
                 <button key={l} className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
               ))}
             </div>

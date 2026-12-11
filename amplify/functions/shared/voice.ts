@@ -15,7 +15,7 @@ const ses = new SESv2Client({});
 const cognito = new CognitoIdentityProviderClient({});
 // Traduction dans la région de Paris : les textes ne quittent pas la région
 const translator = new TranslateClient({});
-async function translate(text: string, lang: string, target: 'en' | 'pt') {
+async function translate(text: string, lang: string, target: 'en' | 'pt' | 'es-MX' | 'it') {
   const r = await translator.send(new TranslateTextCommand({ Text: text, SourceLanguageCode: lang, TargetLanguageCode: target }));
   return r.TranslatedText ?? '';
 }
@@ -63,7 +63,7 @@ function view(p: Post, me: string | null, listings: Listing[] | null) {
     author = { anonymous: false, name: l?.displayName ?? p.authorName, slug: l && l.status === 'verified' && !l.hidden ? l.slug : null };
   }
   return {
-    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, titlePt: p.titlePt ?? null, bodyPt: p.bodyPt ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
+    id: p.id, title: p.title, body: p.body, lang: p.lang ?? 'en', titleEn: p.titleEn ?? null, bodyEn: p.bodyEn ?? null, titlePt: p.titlePt ?? null, bodyPt: p.bodyPt ?? null, titleEs: p.titleEs ?? null, bodyEs: p.bodyEs ?? null, titleIt: p.titleIt ?? null, bodyIt: p.bodyIt ?? null, tags: p.tags ?? [], audience: p.audience, createdAt: p.createdAt, editedAt: p.editedAt ?? null,
     author, reactions: counts, myReaction: me ? p.reactors?.[me] ?? null : null, mine: !!me && p.authorTag === me,
   };
 }
@@ -112,9 +112,17 @@ export async function voiceCreate(who: Who, raw: Record<string, unknown>) {
   if (lang !== 'pt') {
     try { [titlePt, bodyPt] = await Promise.all([translate(title, lang, 'pt'), translate(body, lang, 'pt')]); } catch { titlePt = bodyPt = null; }
   }
+  // Versions espagnole (Amérique latine) et italienne automatiques
+  let titleEs: string | null = null, bodyEs: string | null = null, titleIt: string | null = null, bodyIt: string | null = null;
+  if (lang !== 'es') {
+    try { [titleEs, bodyEs] = await Promise.all([translate(title, lang, 'es-MX'), translate(body, lang, 'es-MX')]); } catch { titleEs = bodyEs = null; }
+  }
+  if (lang !== 'it') {
+    try { [titleIt, bodyIt] = await Promise.all([translate(title, lang, 'it'), translate(body, lang, 'it')]); } catch { titleIt = bodyIt = null; }
+  }
   const id = randomUUID();
   const p: Post = {
-    id, title, body, lang, titleEn, bodyEn, titlePt, bodyPt,
+    id, title, body, lang, titleEn, bodyEn, titlePt, bodyPt, titleEs, bodyEs, titleIt, bodyIt,
     tags: Array.isArray(raw.tags) ? [...new Set(raw.tags.filter((x): x is string => (VOICE_TAGS as readonly string[]).includes(String(x))))].slice(0, 3) : [],
     audience: raw.audience === 'public' ? 'public' : 'aai',
     anonymous,
@@ -199,7 +207,7 @@ export async function adminVoiceAction(id: string, action: string) {
   switch (action) {
     case 'hide': p.status = 'hidden'; p.hiddenReason = 'admin'; break;
     case 'publish': p.status = 'published'; p.hiddenReason = null; p.reports = []; break;
-    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; p.titlePt = null; p.bodyPt = null; break;
+    case 'remove': p.status = 'removed'; p.hiddenReason = 'admin'; p.title = '—'; p.body = ''; p.titleEn = null; p.bodyEn = null; p.titlePt = null; p.bodyPt = null; p.titleEs = null; p.bodyEs = null; p.titleIt = null; p.bodyIt = null; break;
     default: throw new Error('action');
   }
   await savePost(p);
