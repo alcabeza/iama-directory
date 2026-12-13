@@ -2,6 +2,7 @@ import type { AppSyncResolverEvent } from 'aws-lambda';
 import {
   adminAction, adminList, founderStats, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
 } from '../shared/listing';
+import { library, libraryLink } from '../shared/library';
 import { adminVoiceAction, adminVoiceList, voiceCreate, voiceDelete, voiceFeed, voicePost, voiceReact, voiceReport } from '../shared/voice';
 
 export const handler = async (event: AppSyncResolverEvent<Record<string, any>> & { fieldName?: string }) => {
@@ -31,6 +32,8 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
     case 'recheckMyBadge': return recheckMyBadge(who);
     case 'deleteMyListing': return deleteMyListing(who);
     case 'setAvailability': return setAvailability(who, String(a.availability));
+    case 'library': return library(who);
+    case 'libraryLink': return libraryLink(who, String(a.item), String(a.lang));
     case 'adminList': return adminList();
     case 'adminAction': return adminAction(a.id, a.action);
     default: throw new Error(`Champ inconnu : ${field}`);

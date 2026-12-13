@@ -2,6 +2,7 @@ import { defineBackend } from '@aws-amplify/backend';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib';
 import { Key, KeySpec, KeyUsage } from 'aws-cdk-lib/aws-kms';
+import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { api } from './functions/api/resource';
@@ -62,6 +63,18 @@ backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({
   actions: ['dynamodb:GetItem'],
   resources: [`arn:aws:dynamodb:${backend.stack.region}:${backend.stack.account}:table/${PROFILE_TABLE}`],
 }));
+
+// Bibliothèque des instructeurs : compartiment privé des PDF, lu seulement par la Lambda (liens signés de cinq minutes)
+const libraryBucket = new Bucket(Stack.of(backend.api.resources.lambda), 'LibraryBucket', {
+  blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+  encryption: BucketEncryption.S3_MANAGED,
+  enforceSSL: true,
+  versioned: true,
+  removalPolicy: RemovalPolicy.RETAIN,
+});
+libraryBucket.grantRead(backend.api.resources.lambda);
+backend.api.addEnvironment('LIBRARY_BUCKET', libraryBucket.bucketName);
+backend.addOutput({ custom: { libraryBucket: libraryBucket.bucketName } });
 
 Tags.of(backend.stack).add('project', 'iama-directory');
 Tags.of(backend.stack).add('app', 'directory.iama.fr');

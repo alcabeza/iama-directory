@@ -126,6 +126,9 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(api)),
   deleteMyListing: a.mutation().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  // Bibliothèque des instructeurs : livres réservés aux AAI vérifiés (contrôle du groupe dans la Lambda)
+  library: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  libraryLink: a.query().arguments({ item: a.string().required(), lang: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
   adminList: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
   adminAction: a
     .mutation()
