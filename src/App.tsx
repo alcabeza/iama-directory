@@ -84,7 +84,7 @@ export default function App() {
         <AuthGate>
           {() => <AfterLogin onDone={() => { if (route === '/login') window.location.hash = VOICE_HOST ? '#/voice' : '#/me'; loadSession(true); }} />}
         </AuthGate>
-        <Footer />
+        <Footer voice={VOICE_HOST} />
       </>
     );
   }
@@ -149,7 +149,7 @@ export default function App() {
       ) : (
         <DirectoryPage t={t} lang={lang} session={session ?? null} />
       )}
-      <Footer />
+      <Footer voice={route === '/voice' || route.startsWith('/voice/')} />
     </>
   );
 }

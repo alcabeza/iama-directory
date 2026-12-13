@@ -54,8 +54,33 @@ const TEXT = {
   },
 };
 
-export function Footer() {
-  const t = TEXT[usePageLang()];
+// Voice of AAI (voice.iama.fr et #/voice) : des posts, pas des fiches
+const VOICE = {
+  fr: {
+    directory: 'Chaque post est publié, signé ou anonyme, par un instructeur dont le badge AAI est vérifié sur Credly, et sous sa responsabilité. Tout lecteur peut signaler un post ; la modération suit la charte de Voice of AAI.',
+    privacy: 'Données : l’identité de l’auteur d’un post anonyme est conservée chiffrée et n’est jamais affichée. Chaque auteur peut supprimer ses posts à tout moment. Aucune donnée n’est vendue ni partagée.',
+  },
+  en: {
+    directory: 'Each post is published, signed or anonymous, by an instructor whose AAI badge is verified on Credly, under their own responsibility. Any reader can report a post; moderation follows the Voice of AAI charter.',
+    privacy: 'Data: the identity of an anonymous post’s author is stored encrypted and never shown. Authors can delete their posts at any time. No data is sold or shared.',
+  },
+  pt: {
+    directory: 'Cada post é publicado, assinado ou anônimo, por um instrutor cujo badge AAI é verificado no Credly, sob sua própria responsabilidade. Qualquer leitor pode denunciar um post; a moderação segue a carta do Voice of AAI.',
+    privacy: 'Dados: a identidade do autor de um post anônimo é armazenada criptografada e nunca é exibida. Cada autor pode excluir seus posts a qualquer momento. Nenhum dado é vendido ou compartilhado.',
+  },
+  es: {
+    directory: 'Cada post lo publica, firmado o anónimo, un instructor cuyo badge AAI está verificado en Credly, bajo su propia responsabilidad. Cualquier lector puede reportar un post; la moderación sigue la carta de Voice of AAI.',
+    privacy: 'Datos: la identidad del autor de un post anónimo se guarda cifrada y nunca se muestra. Cada autor puede eliminar sus posts en cualquier momento. Ningún dato se vende ni se comparte.',
+  },
+  it: {
+    directory: 'Ogni post è pubblicato, firmato o anonimo, da un istruttore il cui badge AAI è verificato su Credly, sotto la propria responsabilità. Qualsiasi lettore può segnalare un post; la moderazione segue la carta di Voice of AAI.',
+    privacy: 'Dati: l’identità dell’autore di un post anonimo è conservata cifrata e non viene mai mostrata. Ogni autore può eliminare i propri post in qualsiasi momento. Nessun dato viene venduto o condiviso.',
+  },
+};
+
+export function Footer({ voice = false }: { voice?: boolean }) {
+  const lang = usePageLang();
+  const t = voice ? { ...TEXT[lang], ...VOICE[lang] } : TEXT[lang];
   return (
     <footer className="site-footer">
       <p>{t.independent}</p>
