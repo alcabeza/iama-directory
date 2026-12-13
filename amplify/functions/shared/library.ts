@@ -25,9 +25,14 @@ const ITEMS: Item[] = [
   },
 ];
 
+// Ouverture aux AAI en janvier 2027 ; l'administrateur y a accès avant, pour tester.
+const OPENS = Date.parse('2027-01-01T00:00:00+01:00');
+
 function allowed(who: Who) {
   const g = who.groups ?? [];
-  if (!who.sub || !(g.includes('aai') || g.includes('directory-admin'))) throw new Error('Unauthorized');
+  const admin = g.includes('directory-admin');
+  if (!who.sub || !(g.includes('aai') || admin)) throw new Error('Unauthorized');
+  if (!admin && Date.now() < OPENS) throw new Error('Library opens in January 2027');
 }
 
 /** Liste des livres disponibles, avec la taille de chaque fichier (une langue absente du compartiment n'est pas proposée). */

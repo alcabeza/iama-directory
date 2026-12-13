@@ -8,10 +8,16 @@ import type { Session } from '../App';
 type Files = Record<string, { pages: number; size: number }>;
 const ORDER: Lang[] = ['fr', 'en', 'pt', 'es', 'it'];
 
+// Ouverture de la bibliothèque aux AAI : janvier 2027 (l'administrateur y a accès avant, pour tester).
+export const LIBRARY_OPENS = Date.parse('2027-01-01T00:00:00+01:00');
+export const libraryOpen = () => Date.now() >= LIBRARY_OPENS;
+
 export const libraryNav = (lang: Lang) => L(lang, { fr: 'Bibliothèque', en: 'Library', pt: 'Biblioteca', es: 'Biblioteca', it: 'Biblioteca' });
 
-export default function LibraryPage({ lang, session }: { lang: Lang; session: Session }) {
-  const allowed = !!session && (session.groups.includes('aai') || session.groups.includes('directory-admin'));
+export default function LibraryPage({ lang, session }: { lang: Lang; session: Session | null }) {
+  const admin = !!session?.groups.includes('directory-admin');
+  const closed = !admin && !libraryOpen();
+  const allowed = !closed && !!session && (session.groups.includes('aai') || admin);
   const [files, setFiles] = useState<Files | null | undefined>(undefined);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -86,6 +92,13 @@ export default function LibraryPage({ lang, session }: { lang: Lang; session: Se
       it: 'La biblioteca è riservata agli AAI con badge verificato. Crei o completi la sua scheda per far verificare il suo badge Credly.',
     }),
     myListing: L(lang, { fr: 'Ma fiche', en: 'My listing', pt: 'Meu perfil', es: 'Mi ficha', it: 'La mia scheda' }),
+    opensJan: L(lang, {
+      fr: 'La bibliothèque ouvrira en janvier 2027. Vous pourrez alors y télécharger l’édition limitée, dans la langue de votre choix.',
+      en: 'The library opens in January 2027. You will then be able to download the limited edition in the language of your choice.',
+      pt: 'A biblioteca abrirá em janeiro de 2027. Você poderá então baixar a edição limitada no idioma de sua escolha.',
+      es: 'La biblioteca abrirá en enero de 2027. Entonces podrá descargar la edición limitada en el idioma que prefiera.',
+      it: 'La biblioteca aprirà a gennaio 2027. Potrà allora scaricare l’edizione limitata nella lingua che preferisce.',
+    }),
     loading: L(lang, { fr: 'Chargement…', en: 'Loading…', pt: 'Carregando…', es: 'Cargando…', it: 'Caricamento…' }),
   };
 
@@ -94,7 +107,9 @@ export default function LibraryPage({ lang, session }: { lang: Lang; session: Se
       <p className="eyebrow">{T.title}</p>
       <h1>{T.book}</h1>
       <p className="muted">{T.lead}</p>
-      {!allowed ? (
+      {closed ? (
+        <div className="card"><p>{T.opensJan}</p></div>
+      ) : !allowed ? (
         <div className="card">
           <p>{T.denied}</p>
           <a className="btn" href="#/me">{T.myListing}</a>

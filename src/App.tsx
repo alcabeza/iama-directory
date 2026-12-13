@@ -17,7 +17,7 @@ import MyListingPage from './pages/MyListingPage';
 import Admin from './pages/Admin';
 import ListingPage from './pages/ListingPage';
 import VoicePage, { VoiceCharter } from './pages/VoicePage';
-import LibraryPage, { libraryNav } from './pages/LibraryPage';
+import LibraryPage, { libraryNav, libraryOpen } from './pages/LibraryPage';
 import { voiceTexts } from './voiceTexts';
 
 // voice.iama.fr : même application, ouverte directement sur Voice of AAI
@@ -75,7 +75,7 @@ export default function App() {
 
   const raw = hash.replace(/^#/, '').split('?')[0] || '/';
   const route = VOICE_HOST && raw === '/' ? '/voice' : raw;
-  const needsAuth = route === '/login' || route === '/me' || route === '/admin' || route === '/library';
+  const needsAuth = route === '/login' || route === '/me' || route === '/admin' || (route === '/library' && libraryOpen());
 
   // Connexion : module commun d'iama.fr ; une fois connecté, retour vers la page demandée
   if (needsAuth && !session) {
@@ -106,7 +106,7 @@ export default function App() {
               {nav(VOICE_HOST ? '/directory' : '/', t.directory)}
               {nav('/voice', voiceTexts[lang].nav)}
               {session && !amazonOnly && nav('/me', t.myListing)}
-              {session && (session.groups.includes('aai') || isAdmin) && nav('/library', libraryNav(lang))}
+              {session && ((session.groups.includes('aai') && libraryOpen()) || isAdmin) && nav('/library', libraryNav(lang))}
               {isAdmin && nav('/admin', t.admin)}
             </nav>
             <div className="lang-switch" role="group" aria-label={t.langLabel}>
@@ -142,8 +142,8 @@ export default function App() {
         <Register t={t} lang={lang} />
       ) : route === '/me' && session ? (
         <MyListingPage t={t} lang={lang} onGroups={() => loadSession(true)} />
-      ) : route === '/library' && session ? (
-        <LibraryPage lang={lang} session={session} />
+      ) : route === '/library' && (session || !libraryOpen()) ? (
+        <LibraryPage lang={lang} session={session ?? null} />
       ) : route === '/admin' && isAdmin ? (
         <Admin t={t} lang={lang} />
       ) : (
