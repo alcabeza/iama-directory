@@ -2,6 +2,7 @@ import { defineBackend } from '@aws-amplify/backend';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib';
 import { Key, KeySpec, KeyUsage } from 'aws-cdk-lib/aws-kms';
+import { CfnUserPoolGroup } from 'aws-cdk-lib/aws-cognito';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
@@ -63,6 +64,20 @@ backend.api.resources.lambda.addToRolePolicy(new PolicyStatement({
   actions: ['dynamodb:GetItem'],
   resources: [`arn:aws:dynamodb:${backend.stack.region}:${backend.stack.account}:table/${PROFILE_TABLE}`],
 }));
+
+// Référentiel des lecteurs certifiés AWS : table à part, groupe « readers » du pool partagé
+const readers = backend.data.resources.tables.Reader;
+for (const fn of [backend.api, backend.recheck]) {
+  readers.grantReadWriteData(fn.resources.lambda);
+  fn.addEnvironment('TABLE_READER', readers.tableName);
+  // Désinscription : suppression du compte créé pour le référentiel, s'il ne sert à rien d'autre
+  fn.resources.lambda.addToRolePolicy(new PolicyStatement({ actions: ['cognito-idp:AdminDeleteUser'], resources: [poolArn] }));
+}
+new CfnUserPoolGroup(Stack.of(backend.api.resources.lambda), 'ReadersGroup', {
+  userPoolId: USER_POOL_ID,
+  groupName: 'readers',
+  description: 'Lecteurs certifies AWS inscrits au referentiel des livres IAMA (directory.iama.fr/#/readers)',
+});
 
 // Bibliothèque des instructeurs : compartiment privé des PDF, lu seulement par la Lambda (liens signés de cinq minutes)
 const libraryBucket = new Bucket(Stack.of(backend.api.resources.lambda), 'LibraryBucket', {

@@ -89,6 +89,25 @@ const schema = a.schema({
   adminVoiceList: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
   adminVoiceAction: a.mutation().arguments({ id: a.string().required(), action: a.string().required() }).returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
 
+  // Référentiel des lecteurs certifiés AWS (livres d'IAMA) : séparé des fiches de l'annuaire, jamais affiché.
+  // Aucun accès direct : tout passe par la Lambda.
+  Reader: a
+    .model({
+      owner: a.string(), username: a.string(), email: a.string(), displayName: a.string(),
+      credlyUrl: a.string(), credlyKey: a.string(), holder: a.string(), certifications: a.string().array(), certExpires: a.string(),
+      status: a.string(), statusNote: a.string(), verifiedAt: a.string(), checkedAt: a.string(), // verified | review | failed | expired
+      newsConsent: a.boolean(), newsConsentAt: a.string(), termsAt: a.string(), // nouvelles d'IAMA : facultatif, non coché par défaut
+      source: a.string(), invitedBy: a.string(), createdAccount: a.boolean(), uiLang: a.string(), // self | instructor
+    })
+    .authorization((allow) => [allow.groups([ADMIN])]),
+  readerRegister: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  readerJoin: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  getMyReader: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  saveMyReader: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  deleteMyReader: a.mutation().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  adminReaders: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
+  adminReaderAction: a.mutation().arguments({ id: a.string().required(), action: a.string().required() }).returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
+
   // Annuaire public : fiches en mode public, champs ouverts au public
   publicDirectory: a.query().returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   // Compteur des membres fondateurs (page d'accueil)

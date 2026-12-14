@@ -9,7 +9,7 @@ import { MoonIcon, SunIcon } from './Icons';
 import { applyTheme, resolveTheme, saveLang, saveTheme, storedLang, storedTheme, type Theme } from './prefs';
 import { htmlLang, LANGS, type Lang } from './i18n';
 import { texts } from './texts';
-import { groups } from './client';
+import { client, groups, parseJson } from './client';
 import { isAmazonEmail } from './catalog';
 import DirectoryPage from './pages/DirectoryPage';
 import Register from './pages/Register';
@@ -18,6 +18,8 @@ import Admin from './pages/Admin';
 import ListingPage from './pages/ListingPage';
 import VoicePage, { VoiceCharter } from './pages/VoicePage';
 import LibraryPage, { libraryNav, libraryOpen } from './pages/LibraryPage';
+import ReaderPage from './pages/ReaderPage';
+import { L } from './i18n';
 import { voiceTexts } from './voiceTexts';
 
 // voice.iama.fr : même application, ouverte directement sur Voice of AAI
@@ -46,6 +48,8 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(storedLang);
   const [theme, setTheme] = useState<Theme>(storedTheme);
   const [session, setSession] = useState<Session | undefined>(undefined);
+  // Lecteur certifié sans fiche d'annuaire : on lui montre l'espace lecteur au lieu de « Ma fiche »
+  const [isReader, setIsReader] = useState(false);
   const t = texts[lang];
 
   useEffect(() => { saveLang(lang); document.documentElement.lang = htmlLang(lang); }, [lang]);
@@ -64,6 +68,10 @@ export default function App() {
     }
   };
   useEffect(() => { loadSession(); }, [hash]);
+  useEffect(() => {
+    if (!session || session.groups.includes('aai') || session.groups.includes('directory-admin')) { setIsReader(false); return; }
+    client.queries.getMyReader().then((r) => setIsReader(!!parseJson(r.data)), () => setIsReader(false));
+  }, [session?.email, session?.groups.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Titre de l'onglet : Voice of AAI sur voice.iama.fr et dans la rubrique Voice
   useEffect(() => {
@@ -75,14 +83,14 @@ export default function App() {
 
   const raw = hash.replace(/^#/, '').split('?')[0] || '/';
   const route = VOICE_HOST && raw === '/' ? '/voice' : raw;
-  const needsAuth = route === '/login' || route === '/me' || route === '/admin' || (route === '/library' && libraryOpen());
+  const needsAuth = route === '/login' || route === '/readers/login' || route === '/me' || route === '/admin' || (route === '/library' && libraryOpen());
 
   // Connexion : module commun d'iama.fr ; une fois connecté, retour vers la page demandée
   if (needsAuth && !session) {
     return (
       <>
         <AuthGate>
-          {() => <AfterLogin onDone={() => { if (route === '/login') window.location.hash = VOICE_HOST ? '#/voice' : '#/me'; loadSession(true); }} />}
+          {() => <AfterLogin onDone={() => { if (route === '/login') window.location.hash = VOICE_HOST ? '#/voice' : '#/me'; else if (route === '/readers/login') window.location.hash = '#/readers'; loadSession(true); }} />}
         </AuthGate>
         <Footer voice={VOICE_HOST} />
       </>
@@ -105,7 +113,8 @@ export default function App() {
             <nav className="dir-nav" aria-label={t.app}>
               {nav(VOICE_HOST ? '/directory' : '/', t.directory)}
               {nav('/voice', voiceTexts[lang].nav)}
-              {session && !amazonOnly && nav('/me', t.myListing)}
+              {session && !amazonOnly && !isReader && nav('/me', t.myListing)}
+              {session && isReader && nav('/readers', L(lang, { fr: 'Espace lecteur', en: 'Reader area', pt: 'Espaço do leitor', es: 'Espacio de lector', it: 'Spazio lettore' }))}
               {session && ((session.groups.includes('aai') && libraryOpen()) || isAdmin) && nav('/library', libraryNav(lang))}
               {isAdmin && nav('/admin', t.admin)}
             </nav>
@@ -140,6 +149,8 @@ export default function App() {
         <ListingPage slug={decodeURIComponent(route.slice(5))} t={t} lang={lang} session={session ?? null} />
       ) : route === '/register' ? (
         <Register t={t} lang={lang} />
+      ) : route === '/readers' || route === '/readers/login' || (route === '/me' && session && isReader) ? (
+        <ReaderPage lang={lang} session={session ?? null} onGroups={() => loadSession(true)} />
       ) : route === '/me' && session ? (
         <MyListingPage t={t} lang={lang} onGroups={() => loadSession(true)} />
       ) : route === '/library' && (session || !libraryOpen()) ? (

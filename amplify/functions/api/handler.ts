@@ -3,6 +3,7 @@ import {
   adminAction, adminList, founderStats, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
 } from '../shared/listing';
 import { library, libraryLink } from '../shared/library';
+import { adminReaderAction, adminReaders, deleteMyReader, getMyReader, readerJoin, readerRegister, saveMyReader } from '../shared/readers';
 import { adminVoiceAction, adminVoiceList, voiceCreate, voiceDelete, voiceFeed, voicePost, voiceReact, voiceReport } from '../shared/voice';
 
 export const handler = async (event: AppSyncResolverEvent<Record<string, any>> & { fieldName?: string }) => {
@@ -34,6 +35,13 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
     case 'setAvailability': return setAvailability(who, String(a.availability));
     case 'library': return library(who);
     case 'libraryLink': return libraryLink(who, String(a.item), String(a.lang));
+    case 'readerRegister': return readerRegister(a.input);
+    case 'readerJoin': return readerJoin(who, a.input);
+    case 'getMyReader': return getMyReader(who);
+    case 'saveMyReader': return saveMyReader(who, a.input);
+    case 'deleteMyReader': return deleteMyReader(who);
+    case 'adminReaders': return adminReaders();
+    case 'adminReaderAction': return adminReaderAction(String(a.id), String(a.action));
     case 'adminList': return adminList();
     case 'adminAction': return adminAction(a.id, a.action);
     default: throw new Error(`Champ inconnu : ${field}`);

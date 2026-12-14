@@ -3,6 +3,7 @@ import { client, errText, parseJson } from '../client';
 import type { Lang } from '../i18n';
 import { countryName, fmtDate, type Texts } from '../texts';
 import VoiceAdmin from './VoiceAdmin';
+import ReadersAdmin from './ReadersAdmin';
 
 type Row = {
   id: string; displayName: string; email?: string; country: string; status?: string; statusNote?: string; badgeUrl: string; badgeName?: string;
@@ -67,6 +68,7 @@ export default function Admin({ t, lang }: { t: Texts; lang: Lang }) {
           </div>
         ))}
       </div>
+      <ReadersAdmin lang={lang} />
       <VoiceAdmin lang={lang} />
     </main>
   );

@@ -164,3 +164,73 @@ export async function checkBadge(url: string, displayName: string, email: string
   if (emailOk || (holder && sameName(holder, displayName))) return { ...base, status: 'verified', note: 'ok' };
   return { ...base, status: 'review', note: 'nameMismatch' };
 }
+
+// ---- Lecteurs certifiés (référentiel des livres) ----
+// Il suffit d'au moins une certification AWS active (« AWS Certified … »), lue sur le profil Credly public
+// ou sur l'adresse d'un badge de certification. Le titulaire doit être l'inscrit (nom, ou e-mail pour un badge).
+
+export type CertCheck = {
+  status: BadgeStatus;
+  note: string; // ok | noCert | expired | revoked | nameMismatch | unreadable | badUrl
+  key?: string; // profil Credly (users/<slug>) ou badge (badges/<id>) : une seule inscription par clé
+  holder?: string;
+  certifications?: string[];
+  expires?: string | null; // première échéance des certifications actives
+};
+
+const isCert = (name: string) => /^AWS Certified\b/i.test(name);
+
+export async function checkCertified(url: string, displayName: string, email: string): Promise<CertCheck> {
+  const slug = profileFrom(url);
+  if (slug) {
+    const badges: any[] = [];
+    for (let page = 1; page <= 6; page++) {
+      const r = await getJson(`https://www.credly.com/users/${encodeURIComponent(slug)}/badges.json?page=${page}`);
+      if (!r?.data) { if (page === 1) return { status: 'review', note: 'unreadable', key: `users/${slug.toLowerCase()}` }; break; }
+      badges.push(...r.data);
+      if (!r.metadata?.next_page_url) break;
+    }
+    const key = `users/${slug.toLowerCase()}`;
+    const certs = badges.filter((b) => isCert(String(b.badge_template?.name ?? '')) && b.state !== 'revoked' && b.state !== 'rejected' && !b.revoked_at);
+    const active = certs.filter((b) => !b.expires_at_date || Date.parse(b.expires_at_date) >= Date.now());
+    const holder = String(badges[0]?.issued_to ?? '');
+    if (!certs.length) return { status: 'failed', note: 'noCert', key, holder };
+    if (!active.length) return { status: 'expired', note: 'expired', key, holder };
+    const expires = active.map((b) => b.expires_at_date).filter(Boolean).sort()[0] ?? null;
+    const known = activeCertifications(badges);
+    const base = { key, holder, certifications: known.length ? known : [...new Set(active.map((b) => String(b.badge_template.name)))].slice(0, 20), expires };
+    if (holder && sameName(holder, displayName)) return { ...base, status: 'verified', note: 'ok' };
+    return { ...base, status: 'review', note: 'nameMismatch' };
+  }
+
+  const badgeId = badgeIdFrom(url);
+  if (!badgeId) return { status: 'failed', note: 'badUrl' };
+  const key = `badges/${badgeId}`;
+  let name = '', holder = '', expires: string | null = null, revoked = false, emailOk = false, read = false;
+  const page = await getJson(`https://www.credly.com/badges/${badgeId}.json`);
+  const d = page?.data ?? page;
+  if (d && (d.badge_template || d.issued_to)) {
+    read = true;
+    name = d.badge_template?.name ?? '';
+    holder = d.issued_to || [d.issued_to_first_name, d.issued_to_last_name].filter(Boolean).join(' ');
+    expires = d.expires_at_date || d.expires_at || null;
+    revoked = d.state === 'revoked' || d.state === 'rejected' || !!d.revoked_at;
+  }
+  const obi = await getJson(`https://api.credly.com/v1/obi/v2/badge_assertions/${badgeId}`);
+  if (obi && (obi.badge || obi.recipient)) {
+    read = true;
+    if (obi.revoked) revoked = true;
+    if (!expires && obi.expires) expires = obi.expires;
+    emailOk = emailMatches(obi.recipient, email);
+    if (!name && typeof obi.badge === 'string') name = (await getJson(obi.badge))?.name ?? '';
+  }
+  const base = { key, holder, expires };
+  if (!read || !name) return { ...base, status: 'review', note: 'unreadable' };
+  if (!isCert(name)) return { ...base, status: 'failed', note: 'noCert' };
+  if (revoked) return { ...base, status: 'failed', note: 'revoked' };
+  if (expires && Date.parse(expires) < Date.now()) return { ...base, status: 'expired', note: 'expired' };
+  const m = matchCertification(name);
+  const out = { ...base, certifications: [m ?? name] };
+  if (emailOk || (holder && sameName(holder, displayName))) return { ...out, status: 'verified', note: 'ok' };
+  return { ...out, status: 'review', note: 'nameMismatch' };
+}
