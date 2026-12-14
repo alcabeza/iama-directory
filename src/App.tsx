@@ -115,7 +115,7 @@ export default function App() {
               {nav('/voice', voiceTexts[lang].nav)}
               {session && !amazonOnly && !isReader && nav('/me', t.myListing)}
               {session && isReader && nav('/readers', L(lang, { fr: 'Espace lecteur', en: 'Reader area', pt: 'Espaço do leitor', es: 'Espacio de lector', it: 'Spazio lettore' }))}
-              {session && ((session.groups.includes('aai') && libraryOpen()) || isAdmin) && nav('/library', libraryNav(lang))}
+              {session && (((session.groups.includes('aai') || session.groups.includes('readers')) && libraryOpen()) || isAdmin) && nav('/library', libraryNav(lang))}
               {isAdmin && nav('/admin', t.admin)}
             </nav>
             <div className="lang-switch" role="group" aria-label={t.langLabel}>

@@ -100,6 +100,15 @@ const schema = a.schema({
       source: a.string(), invitedBy: a.string(), createdAccount: a.boolean(), uiLang: a.string(), // self | instructor
     })
     .authorization((allow) => [allow.groups([ADMIN])]),
+  // Exemplaires nominatifs : registre des codes de traçabilité (IAMA-XXXX-XXXX → destinataire)
+  Copy: a
+    .model({
+      owner: a.string(), name: a.string(), email: a.string(), item: a.string(), lang: a.string(),
+      status: a.string(), masterKey: a.string(), masterEtag: a.string(), fileKey: a.string(), fileName: a.string(), // pending | ready | failed
+      requestedAt: a.string(), readyAt: a.string(), downloads: a.integer(), lastDownloadAt: a.string(), error: a.string(),
+    })
+    .authorization((allow) => [allow.groups([ADMIN])]),
+  adminCopies: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
   readerRegister: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   readerJoin: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
   getMyReader: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),

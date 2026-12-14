@@ -3,6 +3,7 @@ import {
   adminAction, adminList, founderStats, publicCardBySlug, deleteMyListing, setAvailability, listingBySlug, readerLevel, getMyListing, peerDirectory, publicDirectory, recheckMyBadge, register, saveMyListing, type Who,
 } from '../shared/listing';
 import { library, libraryLink } from '../shared/library';
+import { adminCopies } from '../shared/copies';
 import { adminReaderAction, adminReaders, deleteMyReader, getMyReader, readerJoin, readerRegister, saveMyReader } from '../shared/readers';
 import { adminVoiceAction, adminVoiceList, voiceCreate, voiceDelete, voiceFeed, voicePost, voiceReact, voiceReport } from '../shared/voice';
 
@@ -41,6 +42,7 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
     case 'saveMyReader': return saveMyReader(who, a.input);
     case 'deleteMyReader': return deleteMyReader(who);
     case 'adminReaders': return adminReaders();
+    case 'adminCopies': return adminCopies();
     case 'adminReaderAction': return adminReaderAction(String(a.id), String(a.action));
     case 'adminList': return adminList();
     case 'adminAction': return adminAction(a.id, a.action);

@@ -1,20 +1,28 @@
 import { GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import type { Who } from './listing';
+import { ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { ddb, type Who } from './listing';
+import { nominativeLink } from './copies';
 
-// Bibliothèque des instructeurs : livres d'IAMA réservés aux AAI vérifiés (groupe « aai ») et à l'administrateur.
-// Les PDF sont dans un compartiment privé ; le navigateur ne reçoit qu'un lien signé de courte durée.
+// Bibliothèque : livres d'IAMA.
+// - Édition limitée (licence CC) : AAI vérifiés (groupe « aai »), à partir de janvier 2027.
+// - Volumes 1 et 2 et complément : lecteurs certifiés vérifiés (groupe « readers ») et AAI, en exemplaire nominatif.
+// L'administrateur voit tout avant les dates d'ouverture, pour tester. Le navigateur ne reçoit que des liens signés de cinq minutes.
 const s3 = new S3Client({});
 const BUCKET = process.env.LIBRARY_BUCKET ?? '';
 const LINK_SECONDS = 300;
 
 type Lang = 'fr' | 'en' | 'pt' | 'es' | 'it';
-type Item = { id: string; files: Partial<Record<Lang, { key: string; pages: number }>> };
+type File = { key: string; pages: number; name?: string };
+type Item = { id: string; nominative: boolean; groups: string[]; opens: number | null; files: Partial<Record<Lang, File>> };
 
-// Clés dans le compartiment de la bibliothèque (déposées depuis livres/personnalisees/ du bucket de travail)
+const AAI = 'aai', READERS = 'readers', ADMIN = 'directory-admin';
+// Ouverture des volumes : date de sortie du printemps 2027 à fixer (null = administrateur seulement)
+const VOLUMES_OPEN: number | null = null;
+
 const ITEMS: Item[] = [
   {
-    id: 'limited',
+    id: 'limited', nominative: false, groups: [AAI], opens: Date.parse('2027-01-01T00:00:00+01:00'),
     files: {
       fr: { key: 'limited/FR/Simulations_avant-ventes_gagnantes_Edition_limitee_CC-BY-NC-ND.pdf', pages: 248 },
       en: { key: 'limited/EN/Winning_Pre-Sales_Simulations_Limited_Edition_CC.pdf', pages: 240 },
@@ -23,22 +31,42 @@ const ITEMS: Item[] = [
       it: { key: 'limited/IT/Simulazioni_di_prevendita_vincenti_Edizione_limitata_CC-BY-NC-ND.pdf', pages: 248 },
     },
   },
+  {
+    id: 'vol1', nominative: true, groups: [READERS, AAI], opens: VOLUMES_OPEN,
+    files: {
+      fr: { key: 'masters/FR/vol1.pdf', pages: 530, name: 'Simulations_avant-ventes_gagnantes_Volume_1' },
+      en: { key: 'masters/EN/vol1.pdf', pages: 508, name: 'Winning_Pre-Sales_Simulations_Volume_1' },
+    },
+  },
+  {
+    id: 'vol2', nominative: true, groups: [READERS, AAI], opens: VOLUMES_OPEN,
+    files: {
+      fr: { key: 'masters/FR/vol2.pdf', pages: 506, name: 'Simulations_avant-ventes_gagnantes_Volume_2' },
+      en: { key: 'masters/EN/vol2.pdf', pages: 484, name: 'Winning_Pre-Sales_Simulations_Volume_2' },
+    },
+  },
+  {
+    id: 'annex', nominative: true, groups: [READERS, AAI], opens: VOLUMES_OPEN,
+    files: {
+      fr: { key: 'masters/FR/annex.pdf', pages: 50, name: 'Creer_ses_propres_simulations' },
+      en: { key: 'masters/EN/annex.pdf', pages: 50, name: 'Create_Your_Own_Simulations' },
+    },
+  },
 ];
 
-// Ouverture aux AAI en janvier 2027 ; l'administrateur y a accès avant, pour tester.
-const OPENS = Date.parse('2027-01-01T00:00:00+01:00');
-
-function allowed(who: Who) {
+const isAdmin = (who: Who) => (who.groups ?? []).includes(ADMIN);
+const canSee = (who: Who, it: Item) => {
+  if (!who.sub) return false;
+  if (isAdmin(who)) return true;
   const g = who.groups ?? [];
-  const admin = g.includes('directory-admin');
-  if (!who.sub || !(g.includes('aai') || admin)) throw new Error('Unauthorized');
-  if (!admin && Date.now() < OPENS) throw new Error('Library opens in January 2027');
-}
+  return it.groups.some((x) => g.includes(x)) && it.opens !== null && Date.now() >= it.opens;
+};
 
-/** Liste des livres disponibles, avec la taille de chaque fichier (une langue absente du compartiment n'est pas proposée). */
+/** Livres visibles par l'utilisateur, avec les langues disponibles (une langue absente du compartiment n'est pas proposée). */
 export async function library(who: Who) {
-  allowed(who);
-  const items = await Promise.all(ITEMS.map(async (it) => {
+  if (!who.sub) throw new Error('Unauthorized');
+  const visible = ITEMS.filter((it) => canSee(who, it));
+  const items = await Promise.all(visible.map(async (it) => {
     const files: Record<string, { pages: number; size: number }> = {};
     await Promise.all(Object.entries(it.files).map(async ([lang, f]) => {
       try {
@@ -46,23 +74,43 @@ export async function library(who: Who) {
         files[lang] = { pages: f!.pages, size: h.ContentLength ?? 0 };
       } catch { /* fichier pas encore déposé */ }
     }));
-    return { id: it.id, files };
+    return { id: it.id, nominative: it.nominative, files };
   }));
-  return { items };
+  return { items, admin: isAdmin(who) };
 }
 
-/** Lien de téléchargement signé, valable cinq minutes. */
+/** Nom du destinataire d'un exemplaire nominatif : fiche lecteur, sinon fiche de l'annuaire, sinon e-mail. */
+async function holderName(who: Who): Promise<string> {
+  for (const table of [process.env.TABLE_READER, process.env.TABLE_LISTING]) {
+    if (!table) continue;
+    const r = await ddb.send(new ScanCommand({ TableName: table, FilterExpression: '#o = :o', ExpressionAttributeNames: { '#o': 'owner' }, ExpressionAttributeValues: { ':o': who.sub } }));
+    let items = r.Items ?? [];
+    let start = r.LastEvaluatedKey;
+    while (!items.length && start) {
+      const n = await ddb.send(new ScanCommand({ TableName: table, ExclusiveStartKey: start, FilterExpression: '#o = :o', ExpressionAttributeNames: { '#o': 'owner' }, ExpressionAttributeValues: { ':o': who.sub } }));
+      items = n.Items ?? []; start = n.LastEvaluatedKey;
+    }
+    const name = items[0]?.displayName;
+    if (name) return String(name);
+  }
+  return String(who.claims?.email ?? 'IAMA');
+}
+
+/** Lien de téléchargement : direct pour l'édition limitée, exemplaire nominatif (fabriqué en arrière-plan) pour les volumes. */
 export async function libraryLink(who: Who, id: string, lang: string) {
-  allowed(who);
-  const f = ITEMS.find((x) => x.id === id)?.files[lang as Lang];
+  const it = ITEMS.find((x) => x.id === id);
+  if (!it || !canSee(who, it)) throw new Error('Unauthorized');
+  const f = it.files[lang as Lang];
   if (!f) throw new Error('Not found');
+  if (it.nominative) {
+    return nominativeLink({
+      owner: who.sub!, name: await holderName(who), email: String(who.claims?.email ?? ''), item: id, lang, masterKey: f.key, baseName: f.name ?? id,
+    });
+  }
   const name = f.key.split('/').pop()!;
   const url = await getSignedUrl(s3, new GetObjectCommand({
-    Bucket: BUCKET,
-    Key: f.key,
-    ResponseContentDisposition: `attachment; filename="${name}"`,
-    ResponseContentType: 'application/pdf',
+    Bucket: BUCKET, Key: f.key, ResponseContentDisposition: `attachment; filename="${name}"`, ResponseContentType: 'application/pdf',
   }), { expiresIn: LINK_SECONDS });
   console.log(JSON.stringify({ event: 'library-download', sub: who.sub, item: id, lang }));
-  return { url };
+  return { ready: true, url };
 }

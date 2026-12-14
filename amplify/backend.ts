@@ -8,8 +8,9 @@ import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { api } from './functions/api/resource';
 import { recheck } from './functions/recheck/resource';
+import { stamp } from './functions/stamp/resource';
 
-const backend = defineBackend({ auth, data, api, recheck });
+const backend = defineBackend({ auth, data, api, recheck, stamp });
 
 // Pool Cognito partagé avec evaluation.iama.fr et veille.iama.fr
 const USER_POOL_ID = 'eu-west-3_vjnQew1xE';
@@ -89,6 +90,17 @@ const libraryBucket = new Bucket(Stack.of(backend.api.resources.lambda), 'Librar
 });
 libraryBucket.grantRead(backend.api.resources.lambda);
 backend.api.addEnvironment('LIBRARY_BUCKET', libraryBucket.bucketName);
+// Exemplaires nominatifs : registre des codes, fabrication en arrière-plan par la Lambda « stamp »
+const copies = backend.data.resources.tables.Copy;
+const stampFn = backend.stamp.resources.lambda;
+libraryBucket.grantReadWrite(stampFn);
+backend.stamp.addEnvironment('LIBRARY_BUCKET', libraryBucket.bucketName);
+for (const fn of [backend.api, backend.stamp]) {
+  copies.grantReadWriteData(fn.resources.lambda);
+  fn.addEnvironment('TABLE_COPY', copies.tableName);
+}
+stampFn.grantInvoke(backend.api.resources.lambda);
+backend.api.addEnvironment('STAMP_FUNCTION', stampFn.functionName);
 backend.addOutput({ custom: { libraryBucket: libraryBucket.bucketName } });
 
 Tags.of(backend.stack).add('project', 'iama-directory');
