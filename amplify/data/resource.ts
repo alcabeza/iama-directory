@@ -108,6 +108,19 @@ const schema = a.schema({
       requestedAt: a.string(), readyAt: a.string(), downloads: a.integer(), lastDownloadAt: a.string(), error: a.string(),
     })
     .authorization((allow) => [allow.groups([ADMIN])]),
+  // Espace instructeur : sessions d'invitation et liens à usage unique pour les stagiaires
+  InviteSession: a
+    .model({ owner: a.string(), instructorName: a.string(), label: a.string(), items: a.string().array(), lang: a.string(), expiresAt: a.string(), revoked: a.string() })
+    .authorization((allow) => [allow.groups([ADMIN])]),
+  Invite: a
+    .model({ sessionId: a.string(), owner: a.string(), n: a.integer(), expiresAt: a.string(), usedAt: a.string(), usedBy: a.string() })
+    .authorization((allow) => [allow.groups([ADMIN])]),
+  mySessions: a.query().returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  createSession: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  revokeSession: a.mutation().arguments({ id: a.string().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
+  inviteInfo: a.query().arguments({ token: a.string().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey(), allow.authenticated()]).handler(a.handler.function(api)),
+  redeemInvite: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
+  redeemInviteJoin: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),
   adminCopies: a.query().returns(a.json()).authorization((allow) => [allow.groups([ADMIN])]).handler(a.handler.function(api)),
   readerRegister: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.publicApiKey()]).handler(a.handler.function(api)),
   readerJoin: a.mutation().arguments({ input: a.json().required() }).returns(a.json()).authorization((allow) => [allow.authenticated()]).handler(a.handler.function(api)),

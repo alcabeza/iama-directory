@@ -74,6 +74,16 @@ for (const fn of [backend.api, backend.recheck]) {
   // Désinscription : suppression du compte créé pour le référentiel, s'il ne sert à rien d'autre
   fn.resources.lambda.addToRolePolicy(new PolicyStatement({ actions: ['cognito-idp:AdminDeleteUser'], resources: [poolArn] }));
 }
+// Espace instructeur : sessions et liens d'invitation ; groupe « trainees » pour les stagiaires invités
+for (const [t, env] of [[backend.data.resources.tables.InviteSession, 'TABLE_INVITE_SESSION'], [backend.data.resources.tables.Invite, 'TABLE_INVITE']] as const) {
+  t.grantReadWriteData(backend.api.resources.lambda);
+  backend.api.addEnvironment(env, t.tableName);
+}
+new CfnUserPoolGroup(Stack.of(backend.api.resources.lambda), 'TraineesGroup', {
+  userPoolId: USER_POOL_ID,
+  groupName: 'trainees',
+  description: 'Stagiaires invites par un instructeur : livres IAMA de leur session seulement',
+});
 new CfnUserPoolGroup(Stack.of(backend.api.resources.lambda), 'ReadersGroup', {
   userPoolId: USER_POOL_ID,
   groupName: 'readers',

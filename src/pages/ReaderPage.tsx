@@ -8,6 +8,7 @@ import type { Session } from '../App';
 type Reader = {
   displayName: string; credlyUrl: string; status: string; statusNote?: string; certifications: string[]; certExpires?: string | null;
   verifiedAt?: string | null; checkedAt?: string | null; newsConsent: boolean; newsConsentAt?: string | null;
+  source?: string; invitedBy?: string | null; allowedItems?: string[] | null;
 };
 
 const fmt = (iso: string | null | undefined, lang: Lang) =>
@@ -82,6 +83,9 @@ function texts(lang: Lang) {
       consent: L(lang, { fr: 'Cochez la case d’acceptation pour continuer.', en: 'Tick the agreement box to continue.', pt: 'Marque a caixa de aceite para continuar.', es: 'Marque la casilla de aceptación para continuar.', it: 'Spunti la casella di accettazione per continuare.' }),
       nameMismatch: '', ok: '', admin: '',
     } as Record<string, string>,
+    invited: (i: string) => L(lang, { fr: `Invité par un instructeur : ${i}`, en: `Invited by an instructor: ${i}`, pt: `Convidado por um instrutor: ${i}`, es: `Invitado por un instructor: ${i}`, it: `Invitato da un istruttore: ${i}` }),
+    books: L(lang, { fr: 'Livres offerts', en: 'Books offered', pt: 'Livros oferecidos', es: 'Libros ofrecidos', it: 'Libri offerti' }),
+    bookName: { vol1: 'Volume 1', vol2: 'Volume 2', annex: L(lang, { fr: 'Créer ses propres simulations', en: 'Create Your Own Simulations', pt: 'Crie suas próprias simulações', es: 'Cree sus propias simulaciones', it: 'Crea le tue simulazioni' }) } as Record<string, string>,
     certs: L(lang, { fr: 'Certifications AWS actives', en: 'Active AWS certifications', pt: 'Certificações AWS ativas', es: 'Certificaciones AWS activas', it: 'Certificazioni AWS attive' }),
     nextExpiry: (d: string) => L(lang, { fr: `Prochaine échéance : ${d}`, en: `Next expiry: ${d}`, pt: `Próximo vencimento: ${d}`, es: `Próximo vencimiento: ${d}`, it: `Prossima scadenza: ${d}` }),
     checked: (d: string) => L(lang, { fr: `Dernière vérification : ${d}. Elle est refaite chaque mois.`, en: `Last checked: ${d}. It is done again every month.`, pt: `Última verificação: ${d}. Ela é refeita todo mês.`, es: `Última verificación: ${d}. Se repite cada mes.`, it: `Ultima verifica: ${d}. Viene ripetuta ogni mese.` }),
@@ -221,7 +225,14 @@ export default function ReaderPage({ lang, session, onGroups }: { lang: Lang; se
         <>
           <div className="card">
             <h2 className="card-title">{reader.displayName}</h2>
-            <p><span className={`badge ${reader.status === 'verified' ? 'live' : 'closed'}`}>{T.status[reader.status] ?? reader.status}</span></p>
+            {reader.source === 'instructor' ? (
+              <>
+                <p><span className="badge live">{T.invited(reader.invitedBy ?? '')}</span></p>
+                {!!reader.allowedItems?.length && <p className="small"><strong>{T.books}</strong> : {reader.allowedItems.map((i) => T.bookName[i] ?? i).join(' · ')}</p>}
+              </>
+            ) : (
+              <p><span className={`badge ${reader.status === 'verified' ? 'live' : 'closed'}`}>{T.status[reader.status] ?? reader.status}</span></p>
+            )}
             {reader.certifications.length > 0 && (
               <>
                 <p className="small"><strong>{T.certs}</strong></p>
@@ -229,8 +240,8 @@ export default function ReaderPage({ lang, session, onGroups }: { lang: Lang; se
               </>
             )}
             {reader.certExpires && <p className="small muted">{T.nextExpiry(fmt(reader.certExpires, lang))}</p>}
-            {reader.checkedAt && <p className="small muted">{T.checked(fmt(reader.checkedAt, lang))}</p>}
-            {editUrl ? (
+            {reader.checkedAt && reader.source !== 'instructor' && <p className="small muted">{T.checked(fmt(reader.checkedAt, lang))}</p>}
+            {reader.source === 'instructor' ? null : editUrl ? (
               <form className="form" onSubmit={(e) => { e.preventDefault(); save({ credlyUrl: url }); }}>
                 <label>{T.credly}<input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} required /></label>
                 <button className="btn" type="submit" disabled={busy}>{busy ? T.checking : T.save}</button>

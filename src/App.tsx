@@ -19,6 +19,7 @@ import ListingPage from './pages/ListingPage';
 import VoicePage, { VoiceCharter } from './pages/VoicePage';
 import LibraryPage, { libraryNav, libraryOpen } from './pages/LibraryPage';
 import ReaderPage from './pages/ReaderPage';
+import InvitePage from './pages/InvitePage';
 import { L } from './i18n';
 import { voiceTexts } from './voiceTexts';
 
@@ -115,7 +116,7 @@ export default function App() {
               {nav('/voice', voiceTexts[lang].nav)}
               {session && !amazonOnly && !isReader && nav('/me', t.myListing)}
               {session && isReader && nav('/readers', L(lang, { fr: 'Espace lecteur', en: 'Reader area', pt: 'Espaço do leitor', es: 'Espacio de lector', it: 'Spazio lettore' }))}
-              {session && (((session.groups.includes('aai') || session.groups.includes('readers')) && libraryOpen()) || isAdmin) && nav('/library', libraryNav(lang))}
+              {session && (((session.groups.includes('aai') || session.groups.includes('readers') || session.groups.includes('trainees')) && libraryOpen()) || isAdmin) && nav('/library', libraryNav(lang))}
               {isAdmin && nav('/admin', t.admin)}
             </nav>
             <div className="lang-switch" role="group" aria-label={t.langLabel}>
@@ -149,6 +150,8 @@ export default function App() {
         <ListingPage slug={decodeURIComponent(route.slice(5))} t={t} lang={lang} session={session ?? null} />
       ) : route === '/register' ? (
         <Register t={t} lang={lang} />
+      ) : route.startsWith('/invite/') ? (
+        <InvitePage token={decodeURIComponent(route.slice(8))} lang={lang} session={session ?? null} onGroups={() => loadSession(true)} />
       ) : route === '/readers' || route === '/readers/login' || (route === '/me' && session && isReader) ? (
         <ReaderPage lang={lang} session={session ?? null} onGroups={() => loadSession(true)} />
       ) : route === '/me' && session ? (

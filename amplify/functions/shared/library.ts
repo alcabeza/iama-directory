@@ -16,7 +16,7 @@ type Lang = 'fr' | 'en' | 'pt' | 'es' | 'it';
 type File = { key: string; pages: number; name?: string };
 type Item = { id: string; nominative: boolean; groups: string[]; opens: number | null; files: Partial<Record<Lang, File>> };
 
-const AAI = 'aai', READERS = 'readers', ADMIN = 'directory-admin';
+const AAI = 'aai', READERS = 'readers', TRAINEES = 'trainees', ADMIN = 'directory-admin';
 // Ouverture des volumes : date de sortie du printemps 2027 à fixer (null = administrateur seulement)
 const VOLUMES_OPEN: number | null = null;
 
@@ -55,17 +55,30 @@ const ITEMS: Item[] = [
 ];
 
 const isAdmin = (who: Who) => (who.groups ?? []).includes(ADMIN);
-const canSee = (who: Who, it: Item) => {
+/** Stagiaires invités par un instructeur : seulement les livres de leur session (lus sur leur fiche lecteur). */
+async function traineeItems(who: Who): Promise<string[]> {
+  if (!(who.groups ?? []).includes(TRAINEES) || !process.env.TABLE_READER) return [];
+  const r = await ddb.send(new ScanCommand({ TableName: process.env.TABLE_READER, FilterExpression: '#o = :o', ExpressionAttributeNames: { '#o': 'owner' }, ExpressionAttributeValues: { ':o': who.sub } }));
+  let items = r.Items ?? []; let start = r.LastEvaluatedKey;
+  while (!items.length && start) {
+    const n = await ddb.send(new ScanCommand({ TableName: process.env.TABLE_READER, ExclusiveStartKey: start, FilterExpression: '#o = :o', ExpressionAttributeNames: { '#o': 'owner' }, ExpressionAttributeValues: { ':o': who.sub } }));
+    items = n.Items ?? []; start = n.LastEvaluatedKey;
+  }
+  return (items[0]?.allowedItems as string[]) ?? [];
+}
+const canSee = (who: Who, it: Item, invited: string[] = []) => {
   if (!who.sub) return false;
   if (isAdmin(who)) return true;
   const g = who.groups ?? [];
-  return it.groups.some((x) => g.includes(x)) && it.opens !== null && Date.now() >= it.opens;
+  const member = it.groups.some((x) => g.includes(x)) || (it.nominative && invited.includes(it.id));
+  return member && it.opens !== null && Date.now() >= it.opens;
 };
 
 /** Livres visibles par l'utilisateur, avec les langues disponibles (une langue absente du compartiment n'est pas proposée). */
 export async function library(who: Who) {
   if (!who.sub) throw new Error('Unauthorized');
-  const visible = ITEMS.filter((it) => canSee(who, it));
+  const invited = await traineeItems(who);
+  const visible = ITEMS.filter((it) => canSee(who, it, invited));
   const items = await Promise.all(visible.map(async (it) => {
     const files: Record<string, { pages: number; size: number }> = {};
     await Promise.all(Object.entries(it.files).map(async ([lang, f]) => {
@@ -99,7 +112,7 @@ async function holderName(who: Who): Promise<string> {
 /** Lien de téléchargement : direct pour l'édition limitée, exemplaire nominatif (fabriqué en arrière-plan) pour les volumes. */
 export async function libraryLink(who: Who, id: string, lang: string) {
   const it = ITEMS.find((x) => x.id === id);
-  if (!it || !canSee(who, it)) throw new Error('Unauthorized');
+  if (!it || !canSee(who, it, await traineeItems(who))) throw new Error('Unauthorized');
   const f = it.files[lang as Lang];
   if (!f) throw new Error('Not found');
   if (it.nominative) {

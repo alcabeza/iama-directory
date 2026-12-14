@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { client, errText, parseJson } from '../client';
 import { L, LANG_NAMES, type Lang } from '../i18n';
 import type { Session } from '../App';
+import InstructorSpace from './InstructorSpace';
 
 // Bibliothèque des instructeurs (#/library) : livres d'IAMA réservés aux AAI vérifiés.
 // La liste et les liens de téléchargement viennent de la Lambda, qui contrôle le groupe « aai ».
@@ -170,6 +171,7 @@ export default function LibraryPage({ lang, session }: { lang: Lang; session: Se
             </div>
           ))}
           {!items.some((x) => x.nominative) && <div className="card"><p className="small">{T.soon}</p></div>}
+          {items.some((x) => x.nominative) && (session?.groups.includes('aai') || admin) && <InstructorSpace lang={lang} />}
           {error && <p className="error">{error}</p>}
           <p className="small muted">{T.resource}</p>
         </>

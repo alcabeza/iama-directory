@@ -47,6 +47,8 @@ async function put(r: Reader) {
   await ddb.send(new PutCommand({ TableName: TABLE, Item: r }));
 }
 const byOwner = async (sub: string) => (await scanReaders()).find((r) => r.owner === sub) ?? null;
+export const readerByOwner = byOwner;
+export const saveReader = (r: Reader) => put(r);
 const keyTaken = async (key: string | undefined, except?: string) =>
   !!key && (await scanReaders()).some((r) => r.credlyKey === key && r.id !== except);
 
@@ -74,9 +76,10 @@ const view = (r: Reader) => ({
   id: r.id, displayName: r.displayName, credlyUrl: r.credlyUrl, status: r.status, statusNote: r.statusNote, certifications: r.certifications ?? [],
   certExpires: r.certExpires ?? null, verifiedAt: r.verifiedAt ?? null, checkedAt: r.checkedAt ?? null, newsConsent: !!r.newsConsent,
   newsConsentAt: r.newsConsentAt ?? null, source: r.source ?? 'self', uiLang: r.uiLang ?? 'fr', createdAt: r.createdAt,
+  invitedBy: r.invitedBy ?? null, allowedItems: r.allowedItems ?? null,
 });
 
-function tempPassword() {
+export function tempPassword() {
   const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%&*?'];
   const all = sets.join('');
   const chars = sets.map((c) => c[randomInt(c.length)]);
@@ -202,6 +205,7 @@ export async function saveMyReader(who: Who, raw: unknown) {
   if (typeof input.news === 'boolean' && input.news !== !!r.newsConsent) { r.newsConsent = input.news; r.newsConsentAt = now(); }
   if (input.lang) r.uiLang = langOf(input.lang);
   const credlyUrl = str(input.credlyUrl, 300);
+  if (r.source === 'instructor' && !credlyUrl) { await put(r); return { ok: true, reader: view(r) }; }
   if (input.recheck === true || (credlyUrl && credlyUrl !== r.credlyUrl)) {
     const c = await checkCertified(credlyUrl || r.credlyUrl, r.displayName, r.email);
     if (await keyTaken(c.key, r.id)) return { ok: false, reason: 'taken', reader: view(r) };
@@ -227,9 +231,10 @@ export async function deleteMyReader(who: Who) {
 async function removeReader(r: Reader) {
   await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: r.id } }));
   await setReader(r.username, false);
+  await cognito.send(new AdminRemoveUserFromGroupCommand({ UserPoolId: POOL, Username: r.username, GroupName: 'trainees' })).catch(() => undefined);
   if (!r.createdAccount) return;
   const g = await cognito.send(new AdminListGroupsForUserCommand({ UserPoolId: POOL, Username: r.username })).catch(() => null);
-  const others = (g?.Groups ?? []).map((x) => x.GroupName).filter((n) => n && n !== DIRECTORY_ONLY && n !== READERS_GROUP);
+  const others = (g?.Groups ?? []).map((x) => x.GroupName).filter((n) => n && n !== DIRECTORY_ONLY && n !== READERS_GROUP && n !== 'trainees');
   if (!others.length) await cognito.send(new AdminDeleteUserCommand({ UserPoolId: POOL, Username: r.username })).catch(() => undefined);
 }
 
@@ -243,12 +248,12 @@ export async function adminReaderAction(id: string, action: string) {
   if (!r) throw new Error('none');
   switch (action) {
     case 'approve': r.status = 'verified'; r.statusNote = 'admin'; r.verifiedAt ??= now(); break;
-    case 'recheck': applyCheck(r, await checkCertified(r.credlyUrl, r.displayName, r.email)); break;
+    case 'recheck': if (r.credlyUrl) applyCheck(r, await checkCertified(r.credlyUrl, r.displayName, r.email)); break;
     case 'delete': await removeReader(r); return { ok: true, deleted: true };
     default: throw new Error('action');
   }
   await put(r);
-  await setReader(r.username, r.status === 'verified');
+  if (r.source !== 'instructor') await setReader(r.username, r.status === 'verified');
   return { ok: true };
 }
 
@@ -256,6 +261,7 @@ export async function adminReaderAction(id: string, action: string) {
 export async function recheckReaders() {
   const out = { checked: 0, lost: 0 };
   for (const r of await scanReaders()) {
+    if (!r.credlyUrl) continue; // stagiaire invité par un instructeur : pas de certification à revérifier
     const was = r.status;
     const c = await checkCertified(r.credlyUrl, r.displayName, r.email);
     if (c.note === 'unreadable' && was === 'verified') { r.checkedAt = now(); await put(r); continue; }

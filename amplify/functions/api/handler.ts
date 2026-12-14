@@ -4,6 +4,7 @@ import {
 } from '../shared/listing';
 import { library, libraryLink } from '../shared/library';
 import { adminCopies } from '../shared/copies';
+import { createSession, inviteInfo, mySessions, redeemInvite, redeemInviteJoin, revokeSession } from '../shared/invites';
 import { adminReaderAction, adminReaders, deleteMyReader, getMyReader, readerJoin, readerRegister, saveMyReader } from '../shared/readers';
 import { adminVoiceAction, adminVoiceList, voiceCreate, voiceDelete, voiceFeed, voicePost, voiceReact, voiceReport } from '../shared/voice';
 
@@ -43,6 +44,12 @@ export const handler = async (event: AppSyncResolverEvent<Record<string, any>> &
     case 'deleteMyReader': return deleteMyReader(who);
     case 'adminReaders': return adminReaders();
     case 'adminCopies': return adminCopies();
+    case 'mySessions': return mySessions(who);
+    case 'createSession': return createSession(who, a.input);
+    case 'revokeSession': return revokeSession(who, String(a.id));
+    case 'inviteInfo': return inviteInfo(String(a.token));
+    case 'redeemInvite': return redeemInvite(a.input);
+    case 'redeemInviteJoin': return redeemInviteJoin(who, a.input);
     case 'adminReaderAction': return adminReaderAction(String(a.id), String(a.action));
     case 'adminList': return adminList();
     case 'adminAction': return adminAction(a.id, a.action);
