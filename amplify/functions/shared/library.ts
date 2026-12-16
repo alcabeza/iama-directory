@@ -53,6 +53,9 @@ const ITEMS: Item[] = [
     files: {
       fr: { key: 'masters/FR/annex.pdf', pages: 50, name: 'Creer_ses_propres_simulations' },
       en: { key: 'masters/EN/annex.pdf', pages: 50, name: 'Create_Your_Own_Simulations' },
+      pt: { key: 'masters/PT-BR/annex.pdf', pages: 50, name: 'Criar_as_proprias_simulacoes' },
+      es: { key: 'masters/ES/annex.pdf', pages: 50, name: 'Crear_sus_propias_simulaciones' },
+      it: { key: 'masters/IT/annex.pdf', pages: 50, name: 'Creare_le_proprie_simulazioni' },
     },
   },
 ];
