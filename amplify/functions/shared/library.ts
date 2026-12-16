@@ -20,13 +20,15 @@ type Opens = Partial<Record<Lang, number | null>>;
 type Item = { id: string; nominative: boolean; groups: string[]; opens: Opens; files: Partial<Record<Lang, File>> };
 
 const AAI = 'aai', READERS = 'readers', TRAINEES = 'trainees', ADMIN = 'directory-admin';
-const day = (d: string) => Date.parse(`${d}T00:00:00+01:00`);
-// Feuille de route (indicative) : le jour exact de chaque sortie reste à fixer, d'où null.
+// Minuit, heure de Paris (heure d'hiver jusqu'au dernier dimanche de mars, heure d'été jusqu'au dernier dimanche d'octobre).
+const day = (d: string) => { const m = Number(d.slice(5, 7)); return Date.parse(`${d}T00:00:00${m >= 4 && m <= 10 ? '+02:00' : '+01:00'}`); };
+// Feuille de route (iama.fr/a-propos) : printemps = 1er mars, juin = 1er juin, septembre = 1er septembre 2027.
 const LIMITED_OPEN = day('2027-01-01');
-// Volume 1 + complément : FR/EN printemps 2027 ; PT-BR/ES/IT juin 2027 ; arabe septembre 2027 (à traduire).
-const VOL1_OPEN: Opens = { fr: null, en: null, pt: null, es: null, it: null };
-// Volume 2 : FR/EN juin 2027 ; PT-BR/ES/IT septembre 2027 ; arabe novembre 2027 (à traduire).
-const VOL2_OPEN: Opens = { fr: null, en: null, pt: null, es: null, it: null };
+const MARCH = day('2027-03-01'), JUNE = day('2027-06-01'), SEPTEMBER = day('2027-09-01');
+// Volume 1 + complément : FR/EN 1er mars ; PT-BR/ES/IT 1er juin ; arabe septembre 2027 (à traduire).
+const VOL1_OPEN: Opens = { fr: MARCH, en: MARCH, pt: JUNE, es: JUNE, it: JUNE };
+// Volume 2 : FR/EN 1er juin ; PT-BR/ES/IT 1er septembre (à traduire) ; arabe novembre 2027 (à traduire).
+const VOL2_OPEN: Opens = { fr: JUNE, en: JUNE, pt: SEPTEMBER, es: SEPTEMBER, it: SEPTEMBER };
 
 const ITEMS: Item[] = [
   {

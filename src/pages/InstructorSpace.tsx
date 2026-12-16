@@ -8,10 +8,12 @@ type Session = { id: string; label: string; items: string[]; createdAt: string; 
 type Data = { month: { used: number; limit: number }; perSession: number; sessions: Session[] };
 const BOOKS = ['vol1', 'vol2', 'annex'] as const;
 
-export default function InstructorSpace({ lang }: { lang: Lang }) {
+export default function InstructorSpace({ lang, available }: { lang: Lang; available: string[] }) {
+  // Seuls les livres déjà ouverts peuvent être offerts aux stagiaires.
+  const offered = BOOKS.filter((b) => available.includes(b));
   const [data, setData] = useState<Data | null>(null);
   const [label, setLabel] = useState('');
-  const [items, setItems] = useState<string[]>(['vol1', 'vol2', 'annex']);
+  const [items, setItems] = useState<string[]>(offered);
   const [count, setCount] = useState(8);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -100,7 +102,7 @@ export default function InstructorSpace({ lang }: { lang: Lang }) {
           <label>{T.label} *<input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={T.labelPh} maxLength={120} required /></label>
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="small"><strong>{T.books}</strong></legend>
-            {BOOKS.map((b) => (
+            {offered.map((b) => (
               <label key={b} className="check"><input type="checkbox" checked={items.includes(b)} onChange={(e) => setItems(e.target.checked ? [...items, b] : items.filter((x) => x !== b))} /> <span>{T.book[b]}</span></label>
             ))}
           </fieldset>

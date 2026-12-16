@@ -13,8 +13,8 @@ const ORDER: Lang[] = ['fr', 'en', 'pt', 'es', 'it'];
 // Ouverture de la bibliothèque aux AAI : janvier 2027 (l'administrateur y a accès avant, pour tester).
 export const LIBRARY_OPENS = Date.parse('2027-01-01T00:00:00+01:00');
 export const libraryOpen = () => Date.now() >= LIBRARY_OPENS;
-// Lecteurs certifiés et stagiaires : à l'ouverture des volumes (printemps 2027, jour à fixer ; null = pas encore).
-export const READERS_OPENS: number | null = null;
+// Lecteurs certifiés et stagiaires : à la sortie du volume 1 en français et en anglais, le 1er mars 2027.
+export const READERS_OPENS: number | null = Date.parse('2027-03-01T00:00:00+01:00');
 export const libraryOpenFor = (groups: string[]) =>
   (groups.includes('aai') && libraryOpen()) ||
   ((groups.includes('readers') || groups.includes('trainees')) && READERS_OPENS !== null && Date.now() >= READERS_OPENS);
@@ -176,7 +176,7 @@ export default function LibraryPage({ lang, session }: { lang: Lang; session: Se
             </div>
           ))}
           {!items.some((x) => x.nominative) && <div className="card"><p className="small">{T.soon}</p></div>}
-          {items.some((x) => x.nominative) && (session?.groups.includes('aai') || admin) && <InstructorSpace lang={lang} />}
+          {items.some((x) => x.nominative) && (session?.groups.includes('aai') || admin) && <InstructorSpace lang={lang} available={items.filter((x) => x.nominative).map((x) => x.id)} />}
           {error && <p className="error">{error}</p>}
           <p className="small muted">{T.resource}</p>
         </>
