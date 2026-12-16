@@ -10,6 +10,8 @@ import {
   type SignInOutput,
 } from 'aws-amplify/auth';
 import QRCode from 'qrcode';
+import { GuideLink } from './GuideLink';
+import { guideUrl } from './docs';
 import { Header } from './Header';
 import { saveLang, storedLang } from './prefs';
 import { htmlLang, LANGS, type Lang } from './i18n';
@@ -301,6 +303,7 @@ export function AuthGate({ children }: { children: (email: string, signOut: () =
             <button key={l} className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
           ))}
         </div>
+        <GuideLink href={guideUrl(lang)} label={{ fr: 'Guide utilisateur (PDF)', en: 'User guide (PDF)', pt: 'Guia do usuário (PDF)', es: 'Guía del usuario (PDF)', it: 'Guida utente (PDF)' }[lang]} />
         <a href="#/">{t.home}</a><a href="https://iama.fr/">{t.preAssess}</a></>} />
       <main className="auth-wrap">
         {step === 'loading' ? (

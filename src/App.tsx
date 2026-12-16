@@ -127,9 +127,9 @@ export default function App() {
             <button className="icon-btn" aria-label={dark ? t.toLight : t.toDark} title={dark ? t.toLight : t.toDark} onClick={() => setTheme(dark ? 'light' : 'dark')}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
+            <GuideLink href={guideUrl(lang)} label={t.guide} />
             {session ? (
               <>
-                <GuideLink href={guideUrl(lang)} label={t.guide} />
                 <span className="who">{session.email}</span>
                 <button className="btn link light" onClick={async () => { await signOut(); setSession(null); window.location.hash = '#/'; }}>{t.signOut}</button>
               </>
