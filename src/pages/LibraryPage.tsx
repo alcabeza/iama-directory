@@ -13,6 +13,11 @@ const ORDER: Lang[] = ['fr', 'en', 'pt', 'es', 'it'];
 // Ouverture de la bibliothèque aux AAI : janvier 2027 (l'administrateur y a accès avant, pour tester).
 export const LIBRARY_OPENS = Date.parse('2027-01-01T00:00:00+01:00');
 export const libraryOpen = () => Date.now() >= LIBRARY_OPENS;
+// Lecteurs certifiés et stagiaires : à l'ouverture des volumes (printemps 2027, jour à fixer ; null = pas encore).
+export const READERS_OPENS: number | null = null;
+export const libraryOpenFor = (groups: string[]) =>
+  (groups.includes('aai') && libraryOpen()) ||
+  ((groups.includes('readers') || groups.includes('trainees')) && READERS_OPENS !== null && Date.now() >= READERS_OPENS);
 
 export const libraryNav = (lang: Lang) => L(lang, { fr: 'Bibliothèque', en: 'Library', pt: 'Biblioteca', es: 'Biblioteca', it: 'Biblioteca' });
 
