@@ -57,6 +57,7 @@ const ITEMS: Item[] = [
       fr: { key: 'masters/FR/vol2.pdf', pages: 506, name: 'Simulations_avant-ventes_gagnantes_Volume_2' },
       en: { key: 'masters/EN/vol2.pdf', pages: 484, name: 'Winning_Pre-Sales_Simulations_Volume_2' },
       pt: { key: 'masters/PT-BR/vol2.pdf', pages: 508, name: 'Simulacoes_de_pre-venda_vencedoras_Volume_2' },
+      es: { key: 'masters/ES/vol2.pdf', pages: 508, name: 'Simulaciones_de_preventa_ganadoras_Volumen_2' },
     },
   },
   {
